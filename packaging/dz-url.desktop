@@ -1,7 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Deezer status line buttons
-Exec=/home/malo/workspace/perso/claude-deezer/bin/dz-url %u
-MimeType=x-scheme-handler/dz;
-NoDisplay=true
-Terminal=false
