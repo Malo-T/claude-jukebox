@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Handles dz:// links from the status line buttons. Any page can open a dz:// link, so only three verbs pass.
+set -eu
+case "${1:-}" in
+	dz://prev) method=Previous ;;
+	dz://toggle) method=PlayPause ;;
+	dz://next) method=Next ;;
+	*) exit 64 ;;
+esac
+exec busctl --user call org.mpris.MediaPlayer2.deezer /org/mpris/MediaPlayer2 org.mpris.MediaPlayer2.Player "$method"

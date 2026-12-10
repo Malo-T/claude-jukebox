@@ -64,3 +64,9 @@ MCP tools: `deezer_status`, `deezer_playback`, `deezer_set_volume`,
 
 The status line shows the current track through
 `statusline/deezer-segment.sh`, called from `~/.claude/statusline/statusline.sh`.
+Its ⏮ ▶ ⏭ icons are `dz://` links (Ctrl+click in Ptyxis). `bin/dz-url` handles
+them over MPRIS and accepts only `prev`, `toggle` and `next`, since any page
+can open a `dz://` link. To register it, copy `packaging/dz-url.desktop` into
+`~/.local/share/applications/` and run
+`xdg-mime default dz-url.desktop x-scheme-handler/dz`. Set
+`DEEZER_SEGMENT_BUTTONS=0` to print the track without links.
