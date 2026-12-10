@@ -68,5 +68,7 @@ Its ⏮ ▶ ⏭ icons are `dz://` links (Ctrl+click in Ptyxis). `bin/dz-url` han
 them over MPRIS and accepts only `prev`, `toggle` and `next`, since any page
 can open a `dz://` link. To register it, copy `packaging/dz-url.desktop` into
 `~/.local/share/applications/` and run
-`xdg-mime default dz-url.desktop x-scheme-handler/dz`. Set
+`xdg-mime default dz-url.desktop x-scheme-handler/dz`. Herdr catches
+Ctrl-clicks itself and opens only HTTP(S) links, so it needs the plugin in
+`herdr/`: `herdr plugin link ~/workspace/perso/claude-deezer/herdr`. Set
 `DEEZER_SEGMENT_BUTTONS=0` to print the track without links.

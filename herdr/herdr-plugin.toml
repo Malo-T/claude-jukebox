@@ -1,0 +1,18 @@
+id = "local.deezer-buttons"
+name = "Deezer buttons"
+version = "0.1.0"
+min_herdr_version = "0.9.5"
+description = "Route Ctrl-clicks on the status line's dz:// links to bin/dz-url"
+platforms = ["linux"]
+
+[[actions]]
+id = "control"
+title = "Control Deezer"
+contexts = ["workspace"]
+command = ["../bin/dz-url"]
+
+[[link_handlers]]
+id = "dz"
+title = "Deezer prev, play/pause, next"
+pattern = "^dz://(prev|toggle|next)$"
+action = "control"
