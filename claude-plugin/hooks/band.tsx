@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
-import type { NowPlaying } from '../types'
+import type { Loop, NowPlaying } from '../types'
 
 const now = atom({ plugin: 'deezer', key: 'now' } as const, null)
 
@@ -13,8 +13,9 @@ const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
   `type='signal',member='NameOwnerChanged',arg0='${BUS}'`,
 ]
-// Four glyphs padded to three cells each, for a wider click target (🔀 is two cells wide).
-const BUTTONS_COLUMNS = 12
+// Five glyphs padded to three cells each, for a wider click target (🔀 🔁 🔂 are two cells wide).
+const BUTTONS_COLUMNS = 15
+const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 type Placement = 'left' | 'center' | 'right'
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -32,15 +33,22 @@ async function getProperty($: EngineInterface, name: string): Promise<any> {
 }
 
 async function readPlayer($: EngineInterface): Promise<NowPlaying | null> {
-  const [meta, status, shuffle] = await Promise.all([
+  const [meta, status, shuffle, loop] = await Promise.all([
     getProperty($, 'Metadata'),
     getProperty($, 'PlaybackStatus'),
     getProperty($, 'Shuffle'),
+    getProperty($, 'LoopStatus'),
   ])
   const title = meta?.['xesam:title']?.data
   if (!title) return null
   const artists: string[] = meta['xesam:artist']?.data ?? []
-  return { title, artist: artists.join(', '), isPlaying: status === 'Playing', isShuffled: shuffle === true }
+  return {
+    title,
+    artist: artists.join(', '),
+    isPlaying: status === 'Playing',
+    isShuffled: shuffle === true,
+    loop: loop === 'Playlist' || loop === 'Track' ? loop : 'None',
+  }
 }
 
 // Serialised so that a burst of signals lands in order, the last read winning.
@@ -71,9 +79,9 @@ function send($: EngineInterface, method: 'Previous' | 'PlayPause' | 'Next'): Pr
   return $.process.run(['busctl', '--user', 'call', BUS, OBJECT, PLAYER, method], { timeoutMs: 2000 }).catch(() => undefined)
 }
 
-function setShuffle($: EngineInterface, on: boolean): Promise<unknown> {
+function setProperty($: EngineInterface, name: string, type: 'b' | 's', value: string): Promise<unknown> {
   return $.process
-    .run(['busctl', '--user', 'set-property', BUS, OBJECT, PLAYER, 'Shuffle', 'b', String(on)], { timeoutMs: 2000 })
+    .run(['busctl', '--user', 'set-property', BUS, OBJECT, PLAYER, name, type, value], { timeoutMs: 2000 })
     .catch(() => undefined)
 }
 
@@ -102,7 +110,9 @@ export function registerBand(on: On, options: PluginOptions): void {
         <Button key="prev" label=" ⏮ " plain onPress={() => send($, 'Previous')} />
         <Button key="toggle" label={track.isPlaying ? ' ⏸ ' : ' ▶ '} plain onPress={() => send($, 'PlayPause')} />
         <Button key="next" label=" ⏭ " plain onPress={() => send($, 'Next')} />
-        <Button key="shuffle" label=" 🔀" plain dimColor={!track.isShuffled} onPress={async () => setShuffle($, !(await read($, now))?.isShuffled)} />
+        <Button key="shuffle" label=" 🔀" plain dimColor={!track.isShuffled} onPress={async () => setProperty($, 'Shuffle', 'b', String(!(await read($, now))?.isShuffled))} />
+        <Button key="repeat" label={track.loop === 'Track' ? ' 🔂' : ' 🔁'} plain dimColor={track.loop === 'None'}
+          onPress={async () => setProperty($, 'LoopStatus', 's', NEXT_LOOP[(await read($, now))?.loop ?? 'None'])} />
       </Box>
     )
     const title = (
