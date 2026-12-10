@@ -13,8 +13,8 @@ const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
   `type='signal',member='NameOwnerChanged',arg0='${BUS}'`,
 ]
-// Three glyphs padded to three cells each, for a wider click target.
-const BUTTONS_COLUMNS = 9
+// Four glyphs padded to three cells each, for a wider click target (🔀 is two cells wide).
+const BUTTONS_COLUMNS = 12
 
 type Placement = 'left' | 'center' | 'right'
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -32,11 +32,15 @@ async function getProperty($: EngineInterface, name: string): Promise<any> {
 }
 
 async function readPlayer($: EngineInterface): Promise<NowPlaying | null> {
-  const [meta, status] = await Promise.all([getProperty($, 'Metadata'), getProperty($, 'PlaybackStatus')])
+  const [meta, status, shuffle] = await Promise.all([
+    getProperty($, 'Metadata'),
+    getProperty($, 'PlaybackStatus'),
+    getProperty($, 'Shuffle'),
+  ])
   const title = meta?.['xesam:title']?.data
   if (!title) return null
   const artists: string[] = meta['xesam:artist']?.data ?? []
-  return { title, artist: artists.join(', '), isPlaying: status === 'Playing' }
+  return { title, artist: artists.join(', '), isPlaying: status === 'Playing', isShuffled: shuffle === true }
 }
 
 // Serialised so that a burst of signals lands in order, the last read winning.
@@ -67,6 +71,12 @@ function send($: EngineInterface, method: 'Previous' | 'PlayPause' | 'Next'): Pr
   return $.process.run(['busctl', '--user', 'call', BUS, OBJECT, PLAYER, method], { timeoutMs: 2000 }).catch(() => undefined)
 }
 
+function setShuffle($: EngineInterface, on: boolean): Promise<unknown> {
+  return $.process
+    .run(['busctl', '--user', 'set-property', BUS, OBJECT, PLAYER, 'Shuffle', 'b', String(on)], { timeoutMs: 2000 })
+    .catch(() => undefined)
+}
+
 export function registerBand(on: On, options: PluginOptions): void {
   const placement = (['left', 'center', 'right'].includes(String(options.placement)) ? options.placement : 'right') as Placement
   const buttonsLeft = options.buttons !== 'right'
@@ -92,6 +102,7 @@ export function registerBand(on: On, options: PluginOptions): void {
         <Button key="prev" label=" ⏮ " plain onPress={() => send($, 'Previous')} />
         <Button key="toggle" label={track.isPlaying ? ' ⏸ ' : ' ▶ '} plain onPress={() => send($, 'PlayPause')} />
         <Button key="next" label=" ⏭ " plain onPress={() => send($, 'Next')} />
+        <Button key="shuffle" label=" 🔀" plain dimColor={!track.isShuffled} onPress={async () => setShuffle($, !(await read($, now))?.isShuffled)} />
       </Box>
     )
     const title = (
