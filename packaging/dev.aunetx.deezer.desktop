@@ -5,5 +5,5 @@ Exec=/home/malo/workspace/perso/claude-deezer/bin/deezer-native %u
 Icon=/home/malo/workspace/perso/claude-deezer/deezer-linux/icons/256x256.png
 MimeType=x-scheme-handler/deezer;x-scheme-handler/dzr;
 Categories=Audio;AudioVideo;Player;
-StartupWMClass=Deezer
+StartupWMClass=dev.aunetx.deezer
 Terminal=false

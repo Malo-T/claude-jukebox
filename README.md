@@ -38,10 +38,12 @@ claude plugin marketplace add ~/workspace/perso/claude-deezer
 claude plugin install deezer@claude-deezer --scope user
 ```
 
-`packaging/claude-deezer-native.desktop` registers the app as the `deezer://`
+`packaging/dev.aunetx.deezer.desktop` registers the app as the `deezer://`
 handler, which the login flow needs: copy it into
 `~/.local/share/applications/` and run
-`xdg-mime default claude-deezer-native.desktop x-scheme-handler/deezer`. If
+`xdg-mime default dev.aunetx.deezer.desktop x-scheme-handler/deezer`. The file
+name matches the app's `desktopName`, so the dock groups its window under the
+launcher instead of showing a second icon. If
 the browser does not hand the link over, copy the "Ouvrir Deezer" link and run
 `bin/deezer-native "$(wl-paste)"`.
 
