@@ -13,8 +13,8 @@ const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
   `type='signal',member='NameOwnerChanged',arg0='${BUS}'`,
 ]
-// Three one-cell glyphs with a gap between each.
-const BUTTONS_COLUMNS = 5
+// Three glyphs padded to three cells each, for a wider click target.
+const BUTTONS_COLUMNS = 9
 
 type Placement = 'left' | 'center' | 'right'
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -88,10 +88,10 @@ export function registerBand(on: On, options: PluginOptions): void {
     const label = track.artist ? `${track.title} — ${track.artist}` : track.title
 
     const buttons = (
-      <Box key="buttons" flexShrink={0} width={BUTTONS_COLUMNS} gap={1}>
-        <Button key="prev" label="⏮" plain onPress={() => send($, 'Previous')} />
-        <Button key="toggle" label={track.isPlaying ? '⏸' : '▶'} plain onPress={() => send($, 'PlayPause')} />
-        <Button key="next" label="⏭" plain onPress={() => send($, 'Next')} />
+      <Box key="buttons" flexShrink={0} width={BUTTONS_COLUMNS}>
+        <Button key="prev" label=" ⏮ " plain onPress={() => send($, 'Previous')} />
+        <Button key="toggle" label={track.isPlaying ? ' ⏸ ' : ' ▶ '} plain onPress={() => send($, 'PlayPause')} />
+        <Button key="next" label=" ⏭ " plain onPress={() => send($, 'Next')} />
       </Box>
     )
     const title = (
