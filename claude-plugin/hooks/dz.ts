@@ -1,15 +1,14 @@
-import type { Register } from 'claude-code'
+import type { EngineInterface, On } from 'claude-code'
 
 // /dz runs the local CLI and shows its output without a model turn.
-export const register: Register = on => {
-  on('session.start', async ($, e, next) => {
-    await $.command.register({
-      name: 'dz',
-      description: 'Deezer: status, toggle, next, prev, vol N, shuffle, playlists, search Q, play-id TYPE ID',
-    })
-    return next(e)
+export function addDzCommand($: EngineInterface): Promise<unknown> {
+  return $.command.register({
+    name: 'dz',
+    description: 'Deezer: status, toggle, next, prev, vol N, shuffle, playlists, search Q, play-id TYPE ID',
   })
+}
 
+export function registerDz(on: On): void {
   on('command.run', { command: 'dz' }, async ($, e) => {
     const args = e.args.trim().split(/\s+/).filter(Boolean)
     const dz = `${$.plugin.root}/../bin/dz`

@@ -1,6 +1,29 @@
 {
   "name": "deezer",
-  "version": "0.1.0",
-  "description": "Control the claude-deezer player: MCP tools for the model, /dz for instant commands",
-  "license": "Apache-2.0"
+  "version": "0.2.0",
+  "description": "Control the claude-deezer player: MCP tools for the model, /dz for instant commands, a player band above the prompt",
+  "license": "Apache-2.0",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "placement": {
+      "type": "string",
+      "title": "Band placement",
+      "description": "Where the player sits in the band above the prompt.",
+      "options": ["left", "center", "right"],
+      "default": "right"
+    },
+    "buttons": {
+      "type": "string",
+      "title": "Buttons side",
+      "description": "Previous, play/pause and next on the left or the right of the title.",
+      "options": ["left", "right"],
+      "default": "left"
+    },
+    "width": {
+      "type": "number",
+      "title": "Band width (columns)",
+      "description": "Fixed width of the player; longer titles are cut. Capped at the terminal's width.",
+      "default": 50
+    }
+  }
 }
