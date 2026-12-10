@@ -13,7 +13,8 @@ const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
   `type='signal',member='NameOwnerChanged',arg0='${BUS}'`,
 ]
-// Five glyphs padded to three cells each, for a wider click target (🔀 🔁 🔂 are two cells wide).
+// Five one-cell glyphs padded to three cells each, for a wider click target.
+// U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
 const BUTTONS_COLUMNS = 15
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
@@ -107,11 +108,11 @@ export function registerBand(on: On, options: PluginOptions): void {
 
     const buttons = (
       <Box key="buttons" flexShrink={0} width={BUTTONS_COLUMNS}>
-        <Button key="prev" label=" ⏮ " plain onPress={() => send($, 'Previous')} />
-        <Button key="toggle" label={track.isPlaying ? ' ⏸ ' : ' ▶ '} plain onPress={() => send($, 'PlayPause')} />
-        <Button key="next" label=" ⏭ " plain onPress={() => send($, 'Next')} />
-        <Button key="shuffle" label=" 🔀" plain dimColor={!track.isShuffled} onPress={async () => setProperty($, 'Shuffle', 'b', String(!(await read($, now))?.isShuffled))} />
-        <Button key="repeat" label={track.loop === 'Track' ? ' 🔂' : ' 🔁'} plain dimColor={track.loop === 'None'}
+        <Button key="prev" label=" ⏮︎ " plain onPress={() => send($, 'Previous')} />
+        <Button key="toggle" label={track.isPlaying ? ' ⏸︎ ' : ' ▶︎ '} plain onPress={() => send($, 'PlayPause')} />
+        <Button key="next" label=" ⏭︎ " plain onPress={() => send($, 'Next')} />
+        <Button key="shuffle" label=" ⤮ " plain dimColor={!track.isShuffled} onPress={async () => setProperty($, 'Shuffle', 'b', String(!(await read($, now))?.isShuffled))} />
+        <Button key="repeat" label={track.loop === 'Track' ? ' ⟳¹' : ' ⟳ '} plain dimColor={track.loop === 'None'}
           onPress={async () => setProperty($, 'LoopStatus', 's', NEXT_LOOP[(await read($, now))?.loop ?? 'None'])} />
       </Box>
     )
