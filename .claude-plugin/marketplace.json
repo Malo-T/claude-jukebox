@@ -1,0 +1,5 @@
+{
+  "name": "claude-deezer",
+  "owner": { "name": "malo" },
+  "plugins": [{ "name": "deezer", "source": "./claude-plugin" }]
+}

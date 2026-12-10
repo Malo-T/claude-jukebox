@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Starts the forked Deezer player. --no-sandbox as upstream did: Ubuntu blocks the
+# unprivileged sandbox unless chrome-sandbox is setuid root.
+set -eu
+here=$(cd "$(dirname "$(readlink -f "$0")")/../player" && pwd)
+exec "$here/node_modules/electron/dist/electron" --no-sandbox "$here" "$@"

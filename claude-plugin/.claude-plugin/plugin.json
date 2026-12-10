@@ -1,0 +1,6 @@
+{
+  "name": "deezer",
+  "version": "0.1.0",
+  "description": "Control the claude-deezer player: MCP tools for the model, /dz for instant commands",
+  "license": "Apache-2.0"
+}
