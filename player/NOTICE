@@ -1,8 +1,0 @@
-This player is a fork of deezer-lite-player 1.1.6 by Radek Zdonczyk
-(https://github.com/rz-x/deezer-lite-player), itself a fork of
-unofficial-deezer-player (https://github.com/fminetto/unofficial-deezer-player),
-distributed under the Apache License 2.0.
-
-Changes from upstream: Chromium media-key handling re-enabled so the player shows
-up over MPRIS, the broken globalShortcut media keys and the unused preload removed,
-and a local control socket added (control.js).

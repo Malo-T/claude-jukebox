@@ -1,19 +1,21 @@
 #!/usr/bin/env node
 const path = require('path');
-const { send, PlayerOffline } = require(path.join(__dirname, '..', 'lib', 'client.js'));
+const player = require(path.join(__dirname, '..', 'lib', 'player.js'));
 
 const USAGE = `usage: dz <command>
   status [--short|--json]     current track
   toggle | play | pause       playback
   next | prev                 skip
-  vol <0-100>                 volume
+  vol [0-100]                 show or set the volume
   shuffle [on|off]            toggle or set shuffle
   search [-t track|album|artist|playlist] <query>
   playlists                   your Deezer playlists
-  play-id <track|album|playlist|artist> <id>
+  play-id <track|album|playlist|artist> <id> [--top]
+                              --top: an artist's top tracks instead of their mix
   show                        bring the player window up`;
 
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const settle = ms => new Promise(r => setTimeout(r, ms));
 
 function statusLine(s) {
     if (!s.title) return '';
@@ -25,7 +27,7 @@ function statusLong(s) {
     return [
         `${s.playing ? '▶ Playing' : '⏸ Paused'}  ${s.title} — ${s.artist}`,
         `   ${s.album}  ${fmtTime(s.position)} / ${fmtTime(s.duration)}  vol ${s.volume}%${s.shuffle ? '  shuffle' : ''}`,
-        `   track ${s.queueIndex + 1}/${s.queueLength}  ${s.link}`,
+        `   ${s.link}`,
     ].join('\n');
 }
 
@@ -44,44 +46,41 @@ async function main(argv) {
         case 'status': {
             const short = rest.includes('--short');
             let s;
-            try { s = await send('status', {}, { timeout: short ? 1000 : 5000 }); }
+            try { s = await player.status(); }
             catch (e) { if (short) return; throw e; }
             if (rest.includes('--json')) return console.log(JSON.stringify(s, null, 2));
             const out = short ? statusLine(s) : statusLong(s);
             if (out) console.log(out);
             return;
         }
-        case 'toggle': case 'play': case 'pause': case 'next': case 'prev': case 'show':
-            await send(cmd);
-            if (cmd === 'next' || cmd === 'prev') {
-                await new Promise(r => setTimeout(r, 800));
-                console.log(statusLine(await send('status')));
-            }
-            return;
+        case 'toggle': case 'play': case 'pause':
+            return player.control(cmd);
+        case 'next': case 'prev':
+            await player.control(cmd);
+            await settle(800);
+            return console.log(statusLine(await player.status()));
+        case 'show':
+            return player.raise();
         case 'vol': case 'volume':
-            if (rest[0] === undefined) return console.log(`${(await send('status')).volume}%`);
-            await send('volume', { volume: Number(rest[0]) });
-            return;
+            if (rest[0] === undefined) return console.log(`${(await player.status()).volume}%`);
+            return player.setVolume(rest[0]);
         case 'shuffle': {
             const on = rest[0] === undefined ? undefined : rest[0] === 'on';
-            console.log(`shuffle ${(await send('shuffle', { on })) ? 'on' : 'off'}`);
-            return;
+            return console.log(`shuffle ${(await player.setShuffle(on)) ? 'on' : 'off'}`);
         }
         case 'search': {
             let type = 'track';
             if (rest[0] === '-t') { type = rest[1]; rest.splice(0, 2); }
-            const results = await send('search', { query: rest.join(' '), type });
-            results.forEach(r => console.log(searchRow(r)));
+            (await player.search({ query: rest.join(' '), type })).forEach(r => console.log(searchRow(r)));
             return;
         }
         case 'playlists':
-            (await send('myPlaylists')).forEach(p => console.log(`${p.id}\t${p.title} (${p.tracks})`));
+            (await player.myPlaylists()).forEach(p => console.log(`${p.id}\t${p.title}`));
             return;
         case 'play-id':
-            await send('playItem', { type: rest[0], id: rest[1] });
-            await new Promise(r => setTimeout(r, 2000));
-            console.log(statusLine(await send('status')));
-            return;
+            await player.play({ type: rest[0], id: rest[1], radio: !rest.includes('--top') });
+            await settle(2500);
+            return console.log(statusLine(await player.status()));
         default:
             console.error(USAGE);
             process.exitCode = 2;
@@ -89,6 +88,6 @@ async function main(argv) {
 }
 
 main(process.argv.slice(2)).catch(e => {
-    console.error(e instanceof PlayerOffline ? e.message : `dz: ${e.message}`);
+    console.error(e instanceof player.PlayerOffline ? e.message : `dz: ${e.message}`);
     process.exitCode = 1;
 });

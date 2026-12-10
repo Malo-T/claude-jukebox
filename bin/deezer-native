@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Runs the patched official Deezer app (deezer-linux fork) from its source tree.
+# --no-sandbox: Ubuntu blocks Chromium's unprivileged sandbox unless chrome-sandbox is setuid root.
+set -eu
+app=$(cd "$(dirname "$(readlink -f "$0")")/../deezer-linux/app" && pwd)
+exec "$app/node_modules/.bin/electron" --no-sandbox "$app" "$@"

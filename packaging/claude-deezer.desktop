@@ -1,9 +1,0 @@
-[Desktop Entry]
-Type=Application
-Name=Deezer (claude-deezer)
-Comment=Deezer player with MPRIS and a local control socket
-Exec=/home/malo/workspace/perso/claude-deezer/bin/claude-deezer
-Icon=/home/malo/workspace/perso/claude-deezer/player/assets/icon.png
-Categories=Audio;AudioVideo;Player;
-StartupWMClass=claude-deezer-player
-Terminal=false

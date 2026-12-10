@@ -1,40 +1,52 @@
 # claude-deezer
 
-Drive a local Deezer player from Claude Code. Three parts share one Unix socket:
+Drive the Deezer desktop app from Claude Code. Everything goes through MPRIS,
+the D-Bus interface GNOME already uses for media keys:
 
-- `player/`, a fork of the `deezer-lite-player` snap (Electron, Apache 2.0). It
-  re-enables Chromium's media-key handling, so GNOME sees the player over MPRIS
-  and the keyboard media keys work again, and it listens on
-  `$XDG_RUNTIME_DIR/claude-deezer.sock`.
-- `bin/dz`, a CLI on that socket, linked into `~/.local/bin`.
+- `deezer-linux/`, a clone of the fork
+  [Malo-T/deezer-linux](https://github.com/Malo-T/deezer-linux) (branch
+  `feat/mpris-open-uri`), ignored by this repository. Upstream
+  [aunetx/deezer-linux](https://github.com/aunetx/deezer-linux) repackages the
+  official Windows app for Linux and already exposes playback over MPRIS. The
+  fork adds two patches:
+  - `20-mpris-open-uri.patch`: `OpenUri` plays a deezer.com track, album,
+    playlist or artist link;
+  - `21-mpris-playlists.patch`: the MPRIS `Playlists` interface lists the
+    user's playlists and plays one.
+- `lib/player.js`, the MPRIS client, plus Deezer's public search API.
+- `bin/dz`, a CLI on top of it, linked into `~/.local/bin`.
 - `claude-plugin/`, a Claude Code plugin: MCP tools the model calls ("mets
   l'album Discovery de Daft Punk") and a `/dz` command that answers without a
   model turn.
 
-## Why a fork
+## Why not deezer-lite-player
 
-The snap's media keys called `window.dzPlayerControl.next()`, which the page
-never defines, and the app started Chromium with
-`--disable-features=HardwareMediaKeyHandling`, which removes the MPRIS player
-GNOME routes media keys to. Its tray menu worked because it called
-`dzPlayer.control.nextSong()` directly.
+The `deezer-lite-player` snap wraps the website in Electron. Its media keys
+called `window.dzPlayerControl.next()`, which the page never defines, and it
+disabled Chromium's `HardwareMediaKeyHandling`, so no MPRIS player showed up.
+deezer-linux is the official app, with offline downloads, and has 2 active
+maintainers.
 
 ## Setup
 
 ```sh
-cd player && npm install          # Electron
-cd .. && npm install              # MCP SDK
-bin/claude-deezer                 # or "Deezer (claude-deezer)" in the app grid
+brew install sevenzip                     # 7z, to unpack the Windows installer
+cd deezer-linux && make patch-new         # downloads, patches, installs into app/
+cd .. && npm install                      # MCP SDK, dbus-next
+bin/deezer-native                         # or "Deezer (fork deezer-linux)" in the app grid
 claude plugin marketplace add ~/workspace/perso/claude-deezer
 claude plugin install deezer@claude-deezer --scope user
 ```
 
-The player keeps its session under `~/.config/claude-deezer-player`. Log in once
-in its window, or copy the snap's profile from
-`~/snap/deezer-lite-player/<rev>/.config/Electron`.
+`packaging/claude-deezer-native.desktop` registers the app as the `deezer://`
+handler, which the login flow needs: copy it into
+`~/.local/share/applications/` and run
+`xdg-mime default claude-deezer-native.desktop x-scheme-handler/deezer`. If
+the browser does not hand the link over, copy the "Ouvrir Deezer" link and run
+`bin/deezer-native "$(wl-paste)"`.
 
-It runs with `--no-sandbox`, as upstream did: Ubuntu blocks Chromium's
-unprivileged sandbox unless `chrome-sandbox` is setuid root.
+The app runs with `--no-sandbox`: Ubuntu blocks Chromium's unprivileged
+sandbox unless `chrome-sandbox` is setuid root.
 
 ## Use
 
@@ -42,18 +54,11 @@ unprivileged sandbox unless `chrome-sandbox` is setuid root.
 |------------|------------------------------------------------------------|
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"   |
 | `/dz`      | `/dz next`, `/dz vol 40`, `/dz search -t album discovery`  |
-| Shell      | `dz status`, `dz play-id artist 27`                        |
+| Shell      | `dz status`, `dz play-id artist 27 --top`                  |
+| Any MPRIS  | `gdbus call ... Player.OpenUri https://www.deezer.com/album/302127` |
 
 MCP tools: `deezer_status`, `deezer_playback`, `deezer_set_volume`,
 `deezer_shuffle`, `deezer_search`, `deezer_my_playlists`, `deezer_play`.
 
 The status line shows the current track through
 `statusline/deezer-segment.sh`, called from `~/.claude/statusline/statusline.sh`.
-
-## Socket protocol
-
-One JSON object per line, `{"cmd": "...", "args": {...}}`, answered by
-`{"ok": true, "data": ...}` or `{"ok": false, "error": "..."}`. Each command runs
-a fixed snippet against the page's `dzPlayer` object; arguments are validated,
-never evaluated. Search goes through the public `api.deezer.com`, the user's
-playlists through the page's own `gw-light.php` session.

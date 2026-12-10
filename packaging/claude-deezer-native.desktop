@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Deezer (fork deezer-linux)
+Exec=/home/malo/workspace/perso/claude-deezer/bin/deezer-native %u
+Icon=/home/malo/workspace/perso/claude-deezer/deezer-linux/icons/256x256.png
+MimeType=x-scheme-handler/deezer;x-scheme-handler/dzr;
+Categories=Audio;AudioVideo;Player;
+StartupWMClass=Deezer
+Terminal=false
