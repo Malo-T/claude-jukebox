@@ -18,6 +18,7 @@ const USAGE = `usage: zik <command>
   start [player]              launch a player (default: the first one)
   login [player] [--open] [--clipboard] [--profile <id|name>]
                               log a player in with a Deezer link or arl token
+  tray                        tray icon while the deezer-tui daemon runs (stays in the foreground)
   doctor                      check each player's launcher and whether it answers
 
 JUKEBOX_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
@@ -78,6 +79,14 @@ async function main(argv) {
         }
         case 'login':
             return require(path.join(__dirname, '..', 'lib', 'login.js')).run(rest);
+        case 'tray': {
+            const ac = new AbortController();
+            for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => ac.abort());
+            return require(path.join(__dirname, '..', 'lib', 'tray.js')).run({
+                signal: ac.signal,
+                onChange: (up, err) => console.error(err ? `tray: ${err.message}` : `deezer-tui ${up ? 'up' : 'down'}`),
+            });
+        }
         case 'doctor': {
             console.log(`config  ${config.file()}`);
             let found = 0;
@@ -86,7 +95,13 @@ async function main(argv) {
             for (const p of player.PLAYERS) {
                 const command = config.launcher(p);
                 const file = config.resolveCommand(command);
-                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${running.includes(p.id) ? 'running' : 'not running'}`);
+                const up = running.includes(p.id);
+                let session = '';
+                if (up) {
+                    const l = await player.loginState(p.id);
+                    session = !l || l.loggedIn === null ? '  session unknown' : l.loggedIn ? `  signed in${l.user ? ` as ${l.user}` : ''}` : '  NOT signed in (zik login)';
+                }
+                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${up ? 'running' : 'not running'}${session}`);
                 if (file) found++;
             }
             process.exitCode = found ? 0 : 1;

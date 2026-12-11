@@ -37,14 +37,20 @@ npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 claude plugin marketplace add ~/workspace/perso/jukebox
 claude plugin install jukebox@jukebox --scope user
-zik doctor                                # launcher found? player running?
+zik doctor                                # launcher found? player running? signed in?
 zik start [deezer-desktop|deezer-tui]     # launch a player
+zik tray                                  # tray icon while the deezer-tui daemon runs
 ```
 
-`zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
+`zik login` alone, in a terminal, is interactive: it lists the installed players (`spotify` and others show as not
+available), asks which one, then how to log in (browser, pasted token, clipboard). With the browser, it also asks which one opens the login page: the
+configured one, the system default, a detected browser (from the `.desktop` files that handle `https`; Chromium-family
+browsers offer their profiles by name) or a command you type, and offers to save the choice in the config file. In Claude Code, `/zik login` runs the same questions as dialogs (the token is never typed there: it comes from the
+browser hand-over or the clipboard). `zik login --list` and `zik login --browsers` print the players, and the configured and detected browsers with their profiles, as JSON for such front ends. `--browser <command|default> [--browser-arg <arg>]… [--save-browser]` picks the browser for one `--open` (and keeps it in the config). `zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
 credential: keep it out of logs, commits and chats). The token comes from the clipboard
 (`--clipboard`), a pipe, or a hidden prompt, never from the command line. `--open` opens the
-login page; once you have copied the "Ouvrir Deezer" link, press Enter (in a terminal) or run
+login page. For `deezer-desktop`, when a `deezer://` handler is registered, that is all: the browser hands the login to the
+app itself. Otherwise, and for `deezer-tui`, once you have copied the "Ouvrir Deezer" link, press Enter (in a terminal) or run
 `zik login <player> --clipboard`, which reads the clipboard once (needs `wl-paste`, `xclip` or `xsel`). `deezer-tui` gets it through its socket and saves it itself;
 `deezer-desktop` gets it as a `deezer://autolog/<token>` link. `--profile <id|name>` picks a
 Deezer Family profile. To open the page in another browser than the system default, set
@@ -89,6 +95,23 @@ desktop app:
   for that type;
 - the daemon signals no shuffle or repeat change over D-Bus, so the band only
   picks up a change made in the TUI at the next track.
+
+The daemon has no tray icon, unlike the desktop app. `zik tray` stays in the
+foreground and shows one (a StatusNotifierItem, so GNOME needs the AppIndicator
+extension) while `org.mpris.MediaPlayer2.deezer_tui` is on the bus, and removes
+it when the daemon quits. The icon is the Deezer heart with a dark `>_` badge,
+so it cannot be mistaken for the desktop app's, and the tooltip says
+`deezer-tui`. It has no menu and ignores clicks.
+
+To start it at login, save this as `~/.config/autostart/zik-tray.desktop`
+(adjust the path if `zik` is not in `~/.local/bin`):
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=zik tray
+Exec=sh -c 'exec "$HOME/.local/bin/zik" tray'
+```
 
 ## Use
 
