@@ -96,8 +96,8 @@ const waveRow = (u: number): number => {
   const t = (u - from.at) / (to.at - from.at)
   return Math.round(from.row + (to.row - from.row) * ((1 - Math.cos(Math.PI * t)) / 2))
 }
-const line: IconFrame = (step, playing) =>
-  cells(3, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
+const line = (cellCount: number): IconFrame => (step, playing) =>
+  cells(cellCount, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
 
 // Three dots turning around the cell, clockwise.
 const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
@@ -112,8 +112,9 @@ export const ICONS: Record<string, IconFrame> = {
   mirror,
   scroll: scroll(3),
   'scroll-2': scroll(2),
-  'scroll-1': scroll(1),
-  wave: line,
+  wave: line(3),
+  'wave-2': line(2),
+  'wave-1': line(1),
   spinner,
 }
 export const DEFAULT_ICON = 'braille'
