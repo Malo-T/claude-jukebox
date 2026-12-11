@@ -22,7 +22,6 @@ const MATCHES = [
 const BUTTONS_COLUMNS = 15
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
-const LEVELS = '▁▂▃▄▅▆▇█'
 export const EQ_TICK_MS = 160
 
 type IconFrame = (step: number, playing: boolean) => string
@@ -31,33 +30,63 @@ type IconFrame = (step: number, playing: boolean) => string
 const wave = (step: number, i: number): number =>
   (Math.sin(step * (0.9 + i * 0.37) + i * 2.1) * Math.sin(step * 0.31 + i) + 1) / 2
 
-// Braille dots, bottom to top, of the left and right column of a cell.
-const BRAILLE_LEFT = [0x40, 0x44, 0x46, 0x47]
-const BRAILLE_RIGHT = [0x80, 0xa0, 0xb0, 0xb8]
-const braille = (barCount: number): IconFrame => (step, playing) => {
-  const height = (i: number) => (i >= barCount ? 0 : playing ? 1 + Math.round(wave(step, i) * 3) : 1)
-  let cells = ''
-  for (let i = 0; i < barCount; i += 2) {
-    const [l, r] = [height(i), height(i + 1)]
-    cells += String.fromCodePoint(0x2800 + (l ? BRAILLE_LEFT[l - 1] : 0) + (r ? BRAILLE_RIGHT[r - 1] : 0))
-  }
-  return cells
+// Braille cell: DOTS[column][row from the top] is the bit of that dot.
+type Dot = [column: number, row: number]
+const DOTS = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]]
+const cell = (dots: Dot[]): string => String.fromCodePoint(0x2800 + dots.reduce((mask, [c, r]) => mask | DOTS[c][r], 0))
+// The dots of a bar of height 0..4 growing from the bottom.
+const bar = (column: number, height: number): Dot[] => Array.from({ length: height }, (_, r) => [column, 3 - r])
+const cells = (count: number, dots: (index: number, column: number) => Dot[]): string =>
+  Array.from({ length: count }, (_, i) => cell([...dots(i, 0), ...dots(i, 1)])).join('')
+
+const bars = (barCount: number): IconFrame => (step, playing) =>
+  cells(Math.ceil(barCount / 2), (i, k) => {
+    const n = i * 2 + k
+    return n >= barCount ? [] : bar(k, playing ? 1 + Math.round(wave(step, n) * 3) : 1)
+  })
+
+// Bars grow from the middle line in both directions.
+const mirror: IconFrame = (step, playing) =>
+  cells(2, (i, k) => {
+    const reach = playing ? Math.round(wave(step, i * 2 + k) * 2) : 0
+    return [[k, 1], [k, 2], ...Array.from({ length: reach }, (_, r): Dot[] => [[k, 1 - r], [k, 2 + r]]).flat()]
+  })
+
+// An amplitude history sliding to the left, one new bar per step.
+const amplitude = (t: number): number => 1 + Math.round(wave(t * 1.7, 0) * 3)
+const scroll: IconFrame = (step, playing) =>
+  cells(3, (i, k) => bar(k, playing ? amplitude(step + i * 2 + k) : 1))
+
+// A one-dot sine line moving along the cells.
+const line: IconFrame = (step, playing) =>
+  cells(3, (i, k) => [[k, playing ? Math.round(((Math.sin((step + i * 2 + k) * 0.9) + 1) / 2) * 3) : 3]])
+
+// A single dot going back and forth, bouncing up and down.
+const dot: IconFrame = (step, playing) => {
+  const span = 6
+  const at = playing ? step % (2 * span - 2) : 0
+  const x = at < span ? at : 2 * span - 2 - at
+  return cells(3, (i, k) => (i * 2 + k === x ? [[k, playing ? Math.abs((step % 6) - 3) : 3]] : []))
 }
-const blocks = (barCount: number): IconFrame => (step, playing) =>
-  Array.from({ length: barCount }, (_, i) => LEVELS[playing ? Math.round(wave(step, i) * 7) : 0]).join('')
-const cycle = (frames: string, every: number): IconFrame => (step, playing) =>
-  playing ? frames[Math.floor(step / every) % frames.length] : frames[0]
+
+// Three dots turning around the cell.
+const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
+const spinner: IconFrame = (step, playing) => {
+  const at = playing ? step : 0
+  return cell([RING[at % 8], RING[(at + 1) % 8], RING[(at + 2) % 8]])
+}
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
 export const ICONS: Record<string, IconFrame> = {
-  braille: braille(3),
-  'braille-4': braille(4),
-  'braille-2': braille(2),
-  blocks: blocks(3),
-  'blocks-2': blocks(2),
-  pulse: (step, playing) => LEVELS[playing ? Math.round(Math.abs(Math.sin(step * 0.5)) * 7) : 0],
-  quadrants: cycle('▖▌▛▜▐▗', 1),
-  notes: cycle('♪♫', 3),
+  braille: bars(3),
+  'braille-4': bars(4),
+  'braille-2': bars(2),
+  'braille-6': bars(6),
+  mirror,
+  scroll,
+  wave: line,
+  dot,
+  spinner,
 }
 export const DEFAULT_ICON = 'braille'
 // Style picked in the plugin config, read by the icons pane to mark it.
