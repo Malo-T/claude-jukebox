@@ -99,12 +99,23 @@ const waveRow = (u: number): number => {
 const line = (cellCount: number): IconFrame => (step, playing) =>
   cells(cellCount, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
 
-// Three dots turning clockwise around a rectangle 3 dots wide and 4 high, over two cells.
-const RING: Dot[] = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3], [1, 3], [0, 3], [0, 2], [0, 1]]
-const spinner: IconFrame = (step, playing) => {
-  const at = playing ? step % RING.length : 0
-  const lit = [0, 1, 2].map(back => RING[(at - back + RING.length) % RING.length])
-  return cells(2, (i, k) => lit.filter(([x]) => x === i * 2 + k).map(([, y]): Dot => [k, y]))
+// Three dots turning clockwise around a rectangle `width` dots wide and 4 high.
+const ringOf = (width: number): Dot[] => {
+  const across = Array.from({ length: width }, (_, x) => x)
+  return [
+    ...across.map((x): Dot => [x, 0]),
+    [width - 1, 1], [width - 1, 2],
+    ...across.reverse().map((x): Dot => [x, 3]),
+    [0, 2], [0, 1],
+  ]
+}
+const spinner = (width: number): IconFrame => {
+  const ring = ringOf(width)
+  return (step, playing) => {
+    const at = playing ? step % ring.length : 0
+    const lit = [0, 1, 2].map(back => ring[(at - back + ring.length) % ring.length])
+    return cells(Math.ceil(width / 2), (i, k) => lit.filter(([x]) => x === i * 2 + k).map(([, y]): Dot => [k, y]))
+  }
 }
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
@@ -113,7 +124,9 @@ export const ICONS: Record<string, IconFrame> = {
   mirror,
   scroll: scroll(2),
   wave: line(2),
-  spinner,
+  'spinner-2': spinner(2),
+  'spinner-3': spinner(3),
+  'spinner-4': spinner(4),
 }
 export const DEFAULT_ICON = 'braille'
 // Style picked in the plugin config, read by the icons pane to mark it.
