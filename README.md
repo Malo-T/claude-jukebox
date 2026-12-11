@@ -46,7 +46,7 @@ The `zik` CLI is optional. From a clone:
 npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 zik doctor                                # launcher found? player running? signed in?
-zik start [deezer-desktop|deezer-tui]     # launch a player
+zik start [deezer-desktop|deezer-tui]     # launch a player (default: deezer-tui, in a terminal)
 zik tray                                  # tray icon while the deezer-tui daemon runs
 ```
 
@@ -66,7 +66,8 @@ Deezer Family profile. To open the page in another browser than the system defau
 
 `zik start` runs the player's `start` command from the service registry. To use
 another launcher on one machine, set it in `~/.config/jukebox/config.json`:
-`{ "launchers": { "deezer-desktop": "/path/to/launcher" } }`.
+`{ "launchers": { "deezer-desktop": "/path/to/launcher" } }`. `deezer-tui` runs in a terminal:
+`zik start` opens it with `x-terminal-emulator -e`; set `"terminal": "ghostty"` (a command or `[command, ...args]`) to use another.
 
 Then set up at least one player below.
 
