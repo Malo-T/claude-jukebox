@@ -143,3 +143,56 @@ test('login --open for the desktop only opens the page when the deezer:// handle
     await run(['deezer-desktop', '--open']);
     assert.equal(await waitForFile(opened), `--profile-directory=Default ${CALLBACK_URL}`);
 });
+
+// Scripted terminal: `answers` feed the menus in order, `secret` is what the hidden prompt returns.
+function scriptedIo({ answers, secret, running = [] }) {
+    const asked = [];
+    return {
+        asked,
+        isTTY: true,
+        running: async () => running,
+        ask: async q => { asked.push(q); return answers.shift() ?? ''; },
+        hidden: async () => secret,
+    };
+}
+
+test('interactive login lists the installed players and logs the chosen one in', async () => {
+    const record = path.join(dir, 'argv');
+    stubOnPath('deezer-native', `printf '%s' "$1" > ${record}`);
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    const io = scriptedIo({ answers: ['1', '2'], secret: `deezer://autolog/${ARL}` });
+    await require('../lib/login').interactive(io);
+    assert.match(io.asked[0], /1\) deezer-desktop \(installed\)/);
+    assert.match(io.asked[0], /deezer-tui \(deezer-tui not found\)/);
+    assert.match(io.asked[0], /spotify \(not implemented yet\)/);
+    assert.match(io.asked[1], /1\) log in in the browser/);
+    assert.equal(await waitForFile(record), `deezer://autolog/${ARL}`);
+});
+
+test('interactive login refuses a disabled choice and asks again', async () => {
+    stubOnPath('deezer-native', 'true');
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    const io = scriptedIo({ answers: ['3', '1', '2'], secret: `deezer://autolog/${ARL}` });
+    await require('../lib/login').interactive(io);
+    assert.equal(io.asked.length, 3);
+});
+
+test('interactive login reports when no player is installed', async () => {
+    await assert.rejects(require('../lib/login').interactive(scriptedIo({ answers: [] })), /no supported player installed/);
+});
+
+test('interactive login asks to start deezer-tui before asking for a token', async () => {
+    stubOnPath('deezer-tui', 'true');
+    const io = scriptedIo({ answers: ['2'], secret: ARL, running: [] });
+    await assert.rejects(require('../lib/login').interactive(io), /deezer-tui is not running/);
+    assert.equal(io.asked.length, 1);
+});
+
+test('interactive login hands a token to a running deezer-tui', async () => {
+    stubOnPath('deezer-tui', 'true');
+    await startDaemon(() => ({ user: 'Malo' }));
+    // no deezer:// handler here, so the hidden prompt comes first in the method list
+    const io = scriptedIo({ answers: ['2', '1'], secret: ARL, running: ['deezer-tui'] });
+    await require('../lib/login').interactive(io);
+    assert.match(io.asked[1], /1\) paste the deezer:\/\/autolog\//);
+});
