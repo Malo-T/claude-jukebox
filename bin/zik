@@ -15,7 +15,7 @@ const USAGE = `usage: zik <command>
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   show                        bring the player window up
-  start [player]              launch a player (default: deezer-tui, in a terminal)
+  start [player]              launch a player (default: deezer-tui, as a background daemon)
   login [player] [--open] [--clipboard] [--profile <id|name>]
                               log a player in with a Deezer link or arl token
   tray                        tray icon while the deezer-tui daemon runs (stays in the foreground)
@@ -74,14 +74,7 @@ async function main(argv) {
             const command = config.launcher(p);
             const file = config.resolveCommand(command);
             if (!file) throw new Error(`\`${command}\` not found: install ${p.install || p.id} or set launchers.${p.id} in ${config.file()}`);
-            let argv = [file, ...rest.slice(1)];
-            if (p.terminal) {
-                const [term, ...termArgs] = config.terminal();
-                const termFile = config.resolveCommand(term);
-                if (!termFile) throw new Error(`\`${term}\` not found: set terminal in ${config.file()}`);
-                argv = [termFile, ...termArgs, '-e', ...argv];
-            }
-            spawn(argv[0], argv.slice(1), { detached: true, stdio: 'ignore' }).unref();
+            spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
             return console.log(`started ${file}`);
         }
         case 'login':
