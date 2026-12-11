@@ -6,6 +6,6 @@ export type NowPlaying = { bus: string; title: string; artist: string; isPlaying
 
 declare module 'claude-code' {
   interface PluginState {
-    jukebox: { now: NowPlaying | null }
+    jukebox: { now: NowPlaying | null; frame: number }
   }
 }

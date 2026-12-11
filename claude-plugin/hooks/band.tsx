@@ -4,6 +4,8 @@ import type { EngineInterface, On, PluginOptions } from 'claude-code'
 import type { Loop, NowPlaying } from '../types'
 
 const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
+// Animation step of the equalizer icon, bumped by a timer that only runs while a track plays.
+const frame = atom({ plugin: 'jukebox', key: 'frame' } as const, 0)
 
 // The MPRIS players, in the order the band prefers them when several run and none plays.
 // Keep in step with the players of each service under lib/services/.
@@ -20,6 +22,21 @@ const MATCHES = [
 const BUTTONS_COLUMNS = 15
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
+const LEVELS = '▁▂▃▄▅▆▇█'
+const EQ_BARS = 3
+const EQ_TICK_MS = 160
+
+// Bars out of phase with each other, so they never move in lockstep.
+function equalizer(step: number, playing: boolean): string {
+  if (!playing) return LEVELS[0].repeat(EQ_BARS)
+  let bars = ''
+  for (let i = 0; i < EQ_BARS; i++) {
+    const wave = Math.sin(step * (0.9 + i * 0.37) + i * 2.1) * Math.sin(step * 0.31 + i)
+    bars += LEVELS[Math.round(((wave + 1) / 2) * (LEVELS.length - 1))]
+  }
+  return bars
+}
+
 type Placement = 'left' | 'center' | 'right'
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
 
@@ -27,6 +44,17 @@ const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as c
 let watching = false
 let queue: Promise<void> = Promise.resolve()
 let lastRefresh = 0
+let ticker: ReturnType<typeof setInterval> | undefined
+
+// One render per tick, so the timer stops as soon as nothing plays.
+function syncTicker($: EngineInterface, playing: boolean): void {
+  if (playing && ticker === undefined) {
+    ticker = setInterval(() => void Promise.resolve(update($, frame, n => n + 1)).catch(() => undefined), EQ_TICK_MS)
+  } else if (!playing && ticker !== undefined) {
+    clearInterval(ticker)
+    ticker = undefined
+  }
+}
 
 async function getProperty($: EngineInterface, bus: string, name: string): Promise<any> {
   const { exitCode, stdout } = await $.process.run(
@@ -68,6 +96,7 @@ function refresh($: EngineInterface): void {
   queue = queue.then(async () => {
     const next = await readPlayers($)
     await update($, now, () => next)
+    syncTicker($, next?.isPlaying === true)
   }).catch(() => undefined)
 }
 
@@ -109,6 +138,8 @@ export function registerBand(on: On, options: PluginOptions): void {
   const buttonsLeft = options.buttons !== 'right'
   const width = Math.max(20, Number(options.width) || 50)
   watching = false
+  if (ticker !== undefined) clearInterval(ticker)
+  ticker = undefined
 
   // session.start is not raised again after a hot reload or when busctl dies.
   on('prompt.submit', async ($, e, next) => {
@@ -121,6 +152,7 @@ export function registerBand(on: On, options: PluginOptions): void {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const track = await read($, now)
+    const step = await read($, frame)
     if (track === null) {
       if (Date.now() - lastRefresh > EMPTY_RETRY_MS) {
         watch($)
@@ -147,7 +179,7 @@ export function registerBand(on: On, options: PluginOptions): void {
     const title = (
       <Box key="title" flexShrink={0} width={columns - BUTTONS_COLUMNS - 1}>
         <Text dimColor={!track.isPlaying} wrap="truncate-end">
-          {label}
+          {equalizer(step, track.isPlaying)} {label}
         </Text>
       </Box>
     )
