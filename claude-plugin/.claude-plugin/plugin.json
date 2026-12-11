@@ -1,7 +1,7 @@
 {
-  "name": "deezer",
-  "version": "0.2.0",
-  "description": "Control the claude-deezer player: MCP tools for the model, /dz for instant commands, a player band above the prompt",
+  "name": "jukebox",
+  "version": "0.3.0",
+  "description": "Drive a local music player (Deezer desktop, deezer-tui): MCP tools for the model, /zik for instant commands, a player band above the prompt",
   "license": "Apache-2.0",
   "types": "./types/index.d.ts",
   "userConfig": {

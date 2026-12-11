@@ -2,19 +2,19 @@
 const path = require('path');
 const player = require(path.join(__dirname, '..', 'lib', 'player.js'));
 
-const USAGE = `usage: dz <command>
+const USAGE = `usage: zik <command>
   status [--short|--json]     current track
   toggle | play | pause       playback
   next | prev                 skip
   vol [0-100]                 show or set the volume
   shuffle [on|off]            toggle or set shuffle
   search [-t track|album|artist|playlist] <query>
-  playlists                   your Deezer playlists
+  playlists                   your playlists on the current service
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   show                        bring the player window up
 
-DZ_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
+JUKEBOX_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
 
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const settle = ms => new Promise(r => setTimeout(r, ms));
@@ -90,6 +90,6 @@ async function main(argv) {
 }
 
 main(process.argv.slice(2)).catch(e => {
-    console.error(e instanceof player.PlayerOffline ? e.message : `dz: ${e.message}`);
+    console.error(e instanceof player.PlayerOffline ? e.message : `zik: ${e.message}`);
     process.exitCode = 1;
 });

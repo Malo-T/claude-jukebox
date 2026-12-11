@@ -1,16 +1,16 @@
 import type { Register } from 'claude-code'
 
 import { registerBand, watch } from './band'
-import { addDzCommand, registerDz } from './dz'
+import { addZikCommand, registerZik } from './zik'
 
 // One session.start for the module: the validator refuses two without a matcher.
 export const register: Register = (on, options) => {
   on('session.start', async ($, e, next) => {
-    await addDzCommand($)
+    await addZikCommand($)
     const started = await next(e)
     watch($)
     return started
   })
-  registerDz(on)
+  registerZik(on)
   registerBand(on, options)
 }

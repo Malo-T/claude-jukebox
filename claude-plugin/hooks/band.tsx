@@ -3,9 +3,9 @@ import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
 import type { Loop, NowPlaying } from '../types'
 
-const now = atom({ plugin: 'deezer', key: 'now' } as const, null)
+const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
 
-// The Deezer players, in the order the band prefers them when both run and neither plays.
+// The MPRIS players, in the order the band prefers them when several run and none plays.
 // Keep in step with the players of each service under lib/services/.
 const BUSES = ['org.mpris.MediaPlayer2.deezer', 'org.mpris.MediaPlayer2.deezer_tui']
 const OBJECT = '/org/mpris/MediaPlayer2'
