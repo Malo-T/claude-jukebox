@@ -47,6 +47,7 @@ npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 zik doctor                                # launcher found? player running? signed in?
 zik start [deezer-desktop|deezer-tui]     # launch a player (default: deezer-tui, as a background daemon)
+zik quit                                 # close the active player (the deezer-tui daemon stops too)
 zik tray                                  # tray icon while the deezer-tui daemon runs
 ```
 

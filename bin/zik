@@ -15,6 +15,7 @@ const USAGE = `usage: zik <command>
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   show                        bring the player window up
+  quit                        close the active player (the deezer-tui daemon stops too)
   start [player]              launch a player (default: deezer-tui, as a background daemon)
   login [player] [--open] [--clipboard] [--profile <id|name>]
                               log a player in with a Deezer link or arl token
@@ -62,12 +63,12 @@ async function main(argv) {
             if (out) console.log(out);
             return;
         }
-        case 'toggle': case 'play': case 'pause':
-            return player.control(cmd);
-        case 'next': case 'prev':
+        case 'next': case 'prev': case 'toggle': case 'play': case 'pause':
             await player.control(cmd);
             await settle(800);
-            return console.log(statusLine(await player.status()));
+            return console.log(statusLine(await player.status()) || 'Nothing loaded: pick something with `zik playlists`, `zik search` or `zik play-id`.');
+        case 'quit':
+            return console.log(`closed ${await player.quit()}`);
         case 'start': {
             const p = rest[0] ? player.PLAYERS.find(p => p.id === rest[0]) : player.PLAYERS.find(p => p.id === 'deezer-tui') || player.PLAYERS[0];
             if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
