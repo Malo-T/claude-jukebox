@@ -35,6 +35,14 @@ tool('playback', 'Control playback: toggle play/pause, play, pause, next or prev
         return player.status();
     });
 
+tool('seek', 'Move within the current track. position is seconds ("90"), a time ("1:30") or a shift from now ("+10", "-10"), and stays inside the track. Returns the resulting status.',
+    { position: z.union([z.string().min(1), z.number()]) },
+    async ({ position }) => {
+        await player.seek(position);
+        await settle(300);
+        return player.status();
+    });
+
 tool('set_volume', 'Set the player volume, 0 to 100.',
     { volume: z.number().min(0).max(100) },
     async ({ volume }) => { await player.setVolume(volume); return `volume ${volume}%`; });
