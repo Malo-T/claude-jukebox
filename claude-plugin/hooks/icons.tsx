@@ -7,6 +7,7 @@ const PANE = 'icons'
 const PREVIEW_MS = 60_000
 // Same label shape as the band: title, dash, artist.
 const SAMPLE = 'Get Lucky — Daft Punk'
+const BUTTONS = '⏮︎  ⏸︎  ⏭︎  ⤮  ⟳'
 
 const preview = atom({ plugin: 'jukebox', key: 'preview' } as const, 0)
 
@@ -38,19 +39,30 @@ export function registerIconsPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     const step = await read($, preview)
+    const styles = Object.entries(ICONS)
+    // The pane clips what does not fit: spend 3 rows a style when there is room, then 2, then 1.
+    const room = Math.max(1, (e.viewport?.rows ?? 24) - 4)
+    const perStyle = room >= styles.length * 3 + 1 ? 3 : room >= styles.length * 2 + 1 ? 2 : 1
+    const nameWidth = Math.max(...styles.map(([name]) => name.length)) + ' (current)'.length
 
     return (
       <Box flexDirection="column">
-        {Object.entries(ICONS).map(([name, frame]) => (
-          <Box key={name} flexDirection="column" marginBottom={1}>
-            <Text dimColor>{name}{name === selectedIcon ? ' (current)' : ''}</Text>
-            <Box gap={1}>
-              <Text> ⏮︎  ⏸︎  ⏭︎  ⤮  ⟳ </Text>
-              <Text>{frame(step, true)} {SAMPLE}</Text>
+        {styles.map(([name, frame]) => {
+          const label = name + (name === selectedIcon ? ' (current)' : '')
+          const band = <Text>{BUTTONS} {frame(step, true)} {SAMPLE}</Text>
+          return perStyle === 3 ? (
+            <Box key={name} flexDirection="column" marginBottom={1}>
+              <Text dimColor>{label}</Text>
+              {band}
             </Box>
-          </Box>
-        ))}
-        <Text dimColor>Pick one with the "Playing icon" option of the jukebox plugin config.</Text>
+          ) : (
+            <Box key={name} marginBottom={perStyle === 2 ? 1 : 0}>
+              <Box width={nameWidth} flexShrink={0}><Text dimColor>{label}</Text></Box>
+              {band}
+            </Box>
+          )
+        })}
+        {perStyle > 1 && <Text dimColor>Pick one with the "Playing icon" option of the jukebox plugin config.</Text>}
       </Box>
     )
   })
