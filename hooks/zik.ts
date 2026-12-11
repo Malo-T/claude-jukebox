@@ -18,7 +18,7 @@ export function registerZik(on: On): void {
   on('command.run', { command: 'zik' }, async ($, e) => {
     const args = e.args.trim().split(/\s+/).filter(Boolean)
     if (args[0] === 'icons') return { text: await openIconsPane($), isTextDisplayOnly: true }
-    const zik = `${$.plugin.root}/../bin/zik`
+    const zik = `${$.plugin.root}/bin/zik`
     const run = (a: string[], timeoutMs = 15000) => $.process.run(['node', zik, ...a], { timeoutMs })
 
     // `/zik login` alone is guided with dialogs; with arguments it goes to the CLI as is.

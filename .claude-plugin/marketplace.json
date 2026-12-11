@@ -1,5 +1,5 @@
 {
   "name": "jukebox",
   "owner": { "name": "malo" },
-  "plugins": [{ "name": "jukebox", "source": "./claude-plugin" }]
+  "plugins": [{ "name": "jukebox", "source": "./" }]
 }

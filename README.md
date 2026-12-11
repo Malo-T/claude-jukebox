@@ -17,8 +17,8 @@ Supported today: Deezer, through the desktop app or
 | `lib/services/index.js`      | the list of services                                        |
 | `lib/services/<service>/`    | a service: its catalogue search, its id format, the apps that play it |
 | `bin/zik`                    | a CLI on top of `lib/player.js`, linked into `~/.local/bin` |
-| `mcp/server.mjs`             | the MCP tools the model calls                               |
-| `claude-plugin/`             | the plugin: MCP server, `/zik` command, player band         |
+| `mcp/server.mjs`             | the MCP tools the model calls; `mcp/start.sh` installs dependencies first |
+| `hooks/`, `.claude-plugin/`  | the plugin (the repo root): `/zik` command, player band, manifest |
 
 `lib/player.js` drives the app named by `JUKEBOX_PLAYER` (`deezer-desktop`,
 `deezer-tui`). Without it, it drives the one running, and the one playing when
@@ -28,7 +28,7 @@ running, search uses the first service.
 A new service is a directory under `lib/services/` exporting `id`, `name`,
 `search`, `isId` and `players`. Each player exports `id`, `bus`, `start`,
 `play`, `myPlaylists` and `link`. Add the service to `lib/services/index.js`
-and the players' bus names to `BUSES` in `claude-plugin/hooks/band.tsx`.
+and the players' bus names to `BUSES` in `hooks/band.tsx`.
 
 ## Install
 
@@ -147,5 +147,5 @@ option of `/config` picks the style:
 `/zik icons` opens a pane that shows every style moving next to a sample band,
 with the current one marked. It animates while the pane stays open, and it
 shrinks its spacing when the terminal is short. Adding a style means adding an
-entry to `ICONS` in `claude-plugin/hooks/band.tsx` and its name to the options
-of `icon` in `claude-plugin/.claude-plugin/plugin.json`.
+entry to `ICONS` in `hooks/band.tsx` and its name to the options
+of `icon` in `.claude-plugin/plugin.json`.

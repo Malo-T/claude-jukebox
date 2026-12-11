@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "jukebox": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/mcp/start.sh"
+    }
+  }
+}
