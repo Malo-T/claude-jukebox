@@ -86,7 +86,13 @@ async function main(argv) {
             for (const p of player.PLAYERS) {
                 const command = config.launcher(p);
                 const file = config.resolveCommand(command);
-                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${running.includes(p.id) ? 'running' : 'not running'}`);
+                const up = running.includes(p.id);
+                let session = '';
+                if (up) {
+                    const l = await player.loginState(p.id);
+                    session = !l || l.loggedIn === null ? '  session unknown' : l.loggedIn ? `  signed in${l.user ? ` as ${l.user}` : ''}` : '  NOT signed in (zik login)';
+                }
+                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${up ? 'running' : 'not running'}${session}`);
                 if (file) found++;
             }
             process.exitCode = found ? 0 : 1;

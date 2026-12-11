@@ -208,3 +208,15 @@ test('login --list reports installed, running and automatic-login state per play
     assert.equal(tui.installed, false);
     assert.equal(tui.autoLogin, false);
 });
+
+test('tui loginState tells a signed-out daemon from a signed-in one', async () => {
+    await startDaemon(() => ({ user: 'Malo' }));
+    const player = require('../lib/player');
+    assert.deepEqual(await player.loginState('deezer-tui'), { loggedIn: false, user: null });
+    await player.login('deezer-tui', ARL);
+    assert.deepEqual(await player.loginState('deezer-tui'), { loggedIn: true, user: 'Malo' });
+});
+
+test('loginState is null for a player that is not reachable', async () => {
+    assert.equal(await require('../lib/player').loginState('deezer-tui'), null);
+});

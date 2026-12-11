@@ -37,7 +37,7 @@ npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 claude plugin marketplace add ~/workspace/perso/jukebox
 claude plugin install jukebox@jukebox --scope user
-zik doctor                                # launcher found? player running?
+zik doctor                                # launcher found? player running? signed in?
 zik start [deezer-desktop|deezer-tui]     # launch a player
 ```
 
