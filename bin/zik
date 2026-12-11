@@ -6,7 +6,7 @@ const { spawn } = require('child_process');
 
 const USAGE = `usage: zik <command>
   status [--short|--json]     current track
-  toggle | play | pause       playback
+  toggle | play | pause       playback (play resumes the last track when nothing is loaded)
   next | prev                 skip
   vol [0-100]                 show or set the volume
   shuffle [on|off]            toggle or set shuffle

@@ -166,6 +166,12 @@ launches it without a terminal, and `deezer-tui` opens its interface only when y
 MCP tools: `status`, `playback`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.
 
+`play` (and the play/pause toggle) resumes where you stopped when the player starts with nothing loaded: it replays
+the last track and seeks back to its position. jukebox notes the track every time it reads the status, which
+`zik pause`, `zik quit`, `/zik status` and the MCP tools all do, in `~/.local/state/jukebox/last.json`
+(`$XDG_STATE_HOME` moves it). A track left from the player's own window or the band buttons is only noted at the next
+status read, and what you played on the Deezer website or another device is not read.
+
 The plugin also draws the current track in the band above the prompt, with
 ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS signals, so it redraws
 as soon as the track or a mode changes. Deezer ignores the repeat button on a
