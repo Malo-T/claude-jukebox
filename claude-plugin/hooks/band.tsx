@@ -45,29 +45,29 @@ const bars = (barCount: number): IconFrame => (step, playing) =>
     return n >= barCount ? [] : bar(k, playing ? 1 + Math.round(wave(step, n) * 3) : 1)
   })
 
-// Bars grow from the middle line in both directions.
+// Bars grow from the middle line in both directions: nothing, the middle line, then full height.
+// A rest of REST_STEPS empties every cell once per MIRROR_CYCLE, so the loop has a blank phase.
+const MIRROR_CYCLE = 24
+const REST_STEPS = 3
 const mirror: IconFrame = (step, playing) =>
   cells(2, (i, k) => {
-    const reach = playing ? Math.round(wave(step, i * 2 + k) * 2) : 0
-    return [[k, 1], [k, 2], ...Array.from({ length: reach }, (_, r): Dot[] => [[k, 1 - r], [k, 2 + r]]).flat()]
+    const level = !playing ? 1 : step % MIRROR_CYCLE >= MIRROR_CYCLE - REST_STEPS ? 0 : Math.round(wave(step, i * 2 + k) * 2)
+    if (level === 0) return []
+    return level === 1 ? [[k, 1], [k, 2]] : [[k, 0], [k, 1], [k, 2], [k, 3]]
   })
 
-// An amplitude history sliding to the left, one new bar per step.
-const amplitude = (t: number): number => 1 + Math.round(wave(t * 1.7, 0) * 3)
+// An amplitude history sliding to the left, one new bar per step; every SCROLL_CYCLE steps
+// a silence of SCROLL_REST bars goes through, wider than the icon, so it empties for a moment.
+const SCROLL_CYCLE = 30
+const SCROLL_REST = 8
+const amplitude = (t: number): number =>
+  t % SCROLL_CYCLE >= SCROLL_CYCLE - SCROLL_REST ? 0 : Math.round(wave(t * 1.7, 0) * 4)
 const scroll: IconFrame = (step, playing) =>
   cells(3, (i, k) => bar(k, playing ? amplitude(step + i * 2 + k) : 1))
 
 // A one-dot sine line moving along the cells.
 const line: IconFrame = (step, playing) =>
   cells(3, (i, k) => [[k, playing ? Math.round(((Math.sin((step + i * 2 + k) * 0.9) + 1) / 2) * 3) : 3]])
-
-// A single dot going back and forth, bouncing up and down.
-const dot: IconFrame = (step, playing) => {
-  const span = 6
-  const at = playing ? step % (2 * span - 2) : 0
-  const x = at < span ? at : 2 * span - 2 - at
-  return cells(3, (i, k) => (i * 2 + k === x ? [[k, playing ? Math.abs((step % 6) - 3) : 3]] : []))
-}
 
 // Three dots turning around the cell.
 const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
@@ -81,11 +81,9 @@ export const ICONS: Record<string, IconFrame> = {
   braille: bars(3),
   'braille-4': bars(4),
   'braille-2': bars(2),
-  'braille-6': bars(6),
   mirror,
   scroll,
   wave: line,
-  dot,
   spinner,
 }
 export const DEFAULT_ICON = 'braille'
