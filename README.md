@@ -22,7 +22,7 @@ Supported today: Deezer, through the desktop app or
 
 `lib/player.js` drives the app named by `JUKEBOX_PLAYER` (`deezer-desktop`,
 `deezer-tui`). Without it, it drives the one running, and the one playing when
-several run. Search and id checks go to the service of that app; with no app
+several run (deezer-tui if none is playing). Search and id checks go to the service of that app; with no app
 running, search uses the first service.
 
 A new service is a directory under `lib/services/` exporting `id`, `name`,
