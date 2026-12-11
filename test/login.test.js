@@ -220,3 +220,63 @@ test('tui loginState tells a signed-out daemon from a signed-in one', async () =
 test('loginState is null for a player that is not reachable', async () => {
     assert.equal(await require('../lib/player').loginState('deezer-tui'), null);
 });
+
+// A fake Chrome: a .desktop file that handles https, a stub binary, and a Local State with two profiles.
+function installFakeChrome() {
+    const apps = path.join(dir, 'share', 'applications');
+    fs.mkdirSync(apps, { recursive: true });
+    const bin = path.join(dir, 'bin', 'google-chrome-stable');
+    const opened = path.join(dir, 'chrome-argv');
+    fs.writeFileSync(bin, `#!/bin/sh\nprintf '%s' "$*" > ${opened}\n`, { mode: 0o755 });
+    fs.writeFileSync(path.join(apps, 'google-chrome.desktop'),
+        `[Desktop Entry]\nName=Google Chrome\nExec=${bin} %U\nMimeType=text/html;x-scheme-handler/http;x-scheme-handler/https;\n\n[Desktop Action new]\nName=New Window\nExec=${bin} --new-window\n`);
+    fs.writeFileSync(path.join(apps, 'not-a-browser.desktop'), '[Desktop Entry]\nName=Editor\nExec=/bin/true\nMimeType=text/plain;\n');
+    process.env.XDG_DATA_HOME = path.join(dir, 'share');
+    process.env.XDG_DATA_DIRS = path.join(dir, 'none');
+    fs.mkdirSync(path.join(process.env.XDG_CONFIG_HOME, 'google-chrome'), { recursive: true });
+    fs.writeFileSync(path.join(process.env.XDG_CONFIG_HOME, 'google-chrome', 'Local State'),
+        JSON.stringify({ profile: { info_cache: { Default: { name: 'Perso' }, 'Profile 1': { name: 'Pro' } } } }));
+    return { bin, opened };
+}
+
+test('browsers.detect finds the https handlers once each and reads Chromium profiles', () => {
+    const { bin } = installFakeChrome();
+    const browsers = require('../lib/browsers');
+    const found = browsers.detect();
+    assert.deepEqual(found.map(b => [b.name, b.command, b.family]), [['Google Chrome', bin, 'chromium']]);
+    assert.deepEqual(browsers.profiles(found[0]), [{ dir: 'Default', name: 'Perso' }, { dir: 'Profile 1', name: 'Pro' }]);
+});
+
+test('interactive login opens the page in the chosen browser and profile, and saves the choice', async () => {
+    const { bin, opened } = installFakeChrome();
+    stubOnPath('deezer-native', 'true');
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    // player 1, method 1 (browser), browser 2 (Chrome; 1 is the system default), profile 2 (Pro), save yes
+    const io = scriptedIo({ answers: ['1', '1', '2', '2', ''] });
+    await require('../lib/login').interactive(io);
+    assert.equal(await waitForFile(opened), `--profile-directory=Profile 1 ${require('../lib/login').CALLBACK_URL}`);
+    const saved = JSON.parse(fs.readFileSync(require('../lib/config').file(), 'utf8'));
+    assert.deepEqual(saved.browser, [bin, '--profile-directory=Profile 1']);
+});
+
+test('interactive login keeps the configured browser when asked and saves nothing', async () => {
+    const { opened } = installFakeChrome();
+    stubOnPath('deezer-native', 'true');
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    const config = require('../lib/config');
+    config.save({ browser: [path.join(dir, 'bin', 'google-chrome-stable'), '--profile-directory=Default'], launchers: { x: 'y' } });
+    const before = fs.readFileSync(config.file(), 'utf8');
+    const io = scriptedIo({ answers: ['1', '1', '1'] });
+    await require('../lib/login').interactive(io);
+    assert.equal(await waitForFile(opened), `--profile-directory=Default ${require('../lib/login').CALLBACK_URL}`);
+    assert.equal(fs.readFileSync(config.file(), 'utf8'), before);
+});
+
+test('config.save keeps the other keys and the 0600 mode', () => {
+    const config = require('../lib/config');
+    config.save({ launchers: { a: 'b' } });
+    config.save({ browser: ['x'] });
+    config.save({ launchers: undefined });
+    assert.deepEqual(config.load(), { browser: ['x'] });
+    assert.equal(fs.statSync(config.file()).mode & 0o777, 0o600);
+});

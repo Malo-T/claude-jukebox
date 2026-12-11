@@ -42,7 +42,9 @@ zik start [deezer-desktop|deezer-tui]     # launch a player
 ```
 
 `zik login` alone, in a terminal, is interactive: it lists the installed players (`spotify` and others show as not
-available), asks which one, then how to log in (browser, pasted token, clipboard). In Claude Code, `/zik login` runs the same questions as dialogs (the token is never typed there: it comes from the
+available), asks which one, then how to log in (browser, pasted token, clipboard). With the browser, it also asks which one opens the login page: the
+configured one, the system default, a detected browser (from the `.desktop` files that handle `https`; Chromium-family
+browsers offer their profiles by name) or a command you type, and offers to save the choice in the config file. In Claude Code, `/zik login` runs the same questions as dialogs (the token is never typed there: it comes from the
 browser hand-over or the clipboard). `zik login --list` prints the players as JSON for such front ends. `zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
 credential: keep it out of logs, commits and chats). The token comes from the clipboard
 (`--clipboard`), a pipe, or a hidden prompt, never from the command line. `--open` opens the
