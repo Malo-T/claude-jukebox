@@ -121,3 +121,25 @@ test('desktop login hands the app a deezer://autolog link through its launcher',
 test('an unknown player is refused', async () => {
     await assert.rejects(require('../lib/player').login('nope', ARL), /player must be one of/);
 });
+
+// A stub on PATH records what it was called with; nothing real is opened or launched.
+function stubOnPath(name, body) {
+    const file = path.join(dir, 'bin', name);
+    fs.writeFileSync(file, `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+}
+
+async function waitForFile(file) {
+    for (let i = 0; i < 50 && !fs.existsSync(file); i++) await new Promise(r => setTimeout(r, 40));
+    return fs.existsSync(file) && fs.readFileSync(file, 'utf8');
+}
+
+test('login --open for the desktop only opens the page when the deezer:// handler exists', async () => {
+    const opened = path.join(dir, 'opened');
+    stubOnPath('fake-browser', `printf '%s' "$*" > ${opened}`);
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    fs.mkdirSync(process.env.XDG_CONFIG_HOME + '/jukebox', { recursive: true });
+    fs.writeFileSync(process.env.XDG_CONFIG_HOME + '/jukebox/config.json', JSON.stringify({ browser: ['fake-browser', '--profile-directory=Default'] }));
+    const { run, CALLBACK_URL } = require('../lib/login');
+    await run(['deezer-desktop', '--open']);
+    assert.equal(await waitForFile(opened), `--profile-directory=Default ${CALLBACK_URL}`);
+});
