@@ -76,6 +76,8 @@ async function main(argv) {
             const file = config.resolveCommand(command);
             if (!file) throw new Error(`\`${command}\` not found: install ${p.install || p.id} or set launchers.${p.id} in ${config.file()}`);
             spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
+            // The daemon has no tray icon of its own: a detached `zik tray` follows it (a second one exits at once).
+            if (p.id === 'deezer-tui') spawn(process.execPath, [__filename, 'tray'], { detached: true, stdio: 'ignore' }).unref();
             return console.log(`started ${file}`);
         }
         case 'login':

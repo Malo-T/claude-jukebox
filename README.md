@@ -68,6 +68,7 @@ Deezer Family profile. To open the page in another browser than the system defau
 `zik start` runs the player's `start` command from the service registry. To use
 another launcher on one machine, set it in `~/.config/jukebox/config.json`:
 `{ "launchers": { "deezer-desktop": "/path/to/launcher" } }`.
+With `deezer-tui`, shuffle on starts a playlist, album or artist's top tracks on a random item; shuffle off starts on the first.
 `zik start` launches `deezer-tui` without a terminal: the client forks its daemon and exits, and `deezer-tui` itself
 opens the interface when you want it.
 
@@ -124,7 +125,7 @@ it when the daemon quits. The icon is the Deezer heart with a dark `>_` badge,
 so it cannot be mistaken for the desktop app's, and the tooltip says
 `deezer-tui`. It has no menu and ignores clicks.
 
-To start it at login, save this as `~/.config/autostart/zik-tray.desktop`
+`zik start deezer-tui` launches it for you (a second one exits at once). To start it at login instead, save this as `~/.config/autostart/zik-tray.desktop`
 (adjust the path if `zik` is not in `~/.local/bin`):
 
 ```ini
