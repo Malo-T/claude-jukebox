@@ -8,6 +8,11 @@ streaming service and per app, and live under `lib/services/`.
 Supported today: Deezer, through the desktop app or
 [deezer-tui](https://github.com/Tatayoyoh/deezer-tui).
 
+Linux only: MPRIS, the session bus and `busctl` have no equivalent on Windows or macOS,
+and `zik` stops with a message there. Any desktop environment with a session bus works
+(GNOME is only the one it was written on). [docs/other-platforms.md](docs/other-platforms.md)
+explains what porting would take.
+
 ## Layout
 
 | Path                         | Scope                                                       |
@@ -17,7 +22,7 @@ Supported today: Deezer, through the desktop app or
 | `lib/services/index.js`      | the list of services                                        |
 | `lib/services/<service>/`    | a service: its catalogue search, its id format, the apps that play it |
 | `bin/zik`                    | a CLI on top of `lib/player.js`, linked into `~/.local/bin` |
-| `mcp/server.mjs`             | the MCP tools the model calls; `mcp/start.sh` installs dependencies first |
+| `mcp/server.mjs`             | the MCP tools the model calls; `mcp/start.mjs` installs dependencies first |
 | `hooks/`, `.claude-plugin/`  | the plugin (the repo root): `/zik` command, player band, manifest |
 
 `lib/player.js` drives the app named by `JUKEBOX_PLAYER` (`deezer-desktop`,

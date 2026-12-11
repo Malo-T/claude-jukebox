@@ -1,7 +1,8 @@
 {
   "mcpServers": {
     "jukebox": {
-      "command": "${CLAUDE_PLUGIN_ROOT}/mcp/start.sh"
+      "command": "node",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/mcp/start.mjs"]
     }
   }
 }

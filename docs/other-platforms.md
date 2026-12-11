@@ -1,0 +1,45 @@
+# Porting jukebox to Windows or macOS
+
+jukebox runs on Linux only. The limit is MPRIS over D-Bus, not the desktop environment: GNOME, KDE,
+XFCE and Sway all expose a session bus. This note records what a port would take, so nobody has to
+redo the analysis. Nothing here was tried on Windows or macOS.
+
+## What blocks
+
+| Piece | File | Why it is Linux-only |
+|-------|------|----------------------|
+| MPRIS client | `lib/mpris.js` | `dbus-next` on the session bus. Core of the plugin: status, control, volume, shuffle. |
+| Band | `hooks/band.tsx` | Shells out to `busctl --user` (get-property, set-property, call, monitor). `busctl` ships with systemd. |
+| Tray | `lib/tray.js` | StatusNotifierItem, only for the `deezer-tui` daemon. |
+| Desktop player | `lib/services/deezer/desktop.js` | Targets the `deezer-linux` fork and its MPRIS patches (`OpenUri`, `Playlists`). |
+| Daemon socket | `lib/services/deezer/tui.js` | Unix socket under `~/.config/deezer-tui/`. Whether `deezer-tui` runs on Windows or macOS is unchecked. |
+| Paths | `config.js`, `browsers.js`, `tui.js` | XDG directories. Equivalents: `~/Library/Application Support` (macOS), `%APPDATA%` (Windows). |
+| `PATH` lookup | `config.js` | Splits on `:` and tests the executable bit; Windows needs `;` and `.exe`/`.cmd`. |
+| Login helpers | `login.js` | `xdg-open`, `xdg-mime`, `wl-paste`/`xclip`/`xsel`. |
+| Browser detection | `browsers.js` | Reads `.desktop` files; Chromium profiles live elsewhere on other systems. |
+
+## Options per OS
+
+**Windows: feasible but partial.** SMTC (`GlobalSystemMediaTransportControlsSessionManager`) gives title,
+artist, state, play/pause, next and previous for any app, through PowerShell/WinRT or a small native
+module. It has no generic volume, `OpenUri`, `Raise` or `Quit`; shuffle and repeat depend on the app.
+
+**macOS: hard.** No public API controls "the current player". MediaRemote is private, and I believe Apple
+restricted it from macOS 15.4 (unverified). The fallbacks are AppleScript per app (Music, Spotify) or an
+external tool such as `nowplaying-cli`, none covering volume, shuffle and repeat uniformly.
+
+**The player matters more than the plugin.** Search, playing by id and listing playlists need a player
+with `OpenUri` and a playlist list, as the `deezer-linux` fork has. The official Windows and macOS apps
+have neither, so a port would keep search, basic control and the band, and lose `play-id` and `playlists`.
+
+## Suggested order
+
+1. Done: say "Linux only" in the README, stop `zik` with a clear message elsewhere, launch the MCP server with
+   Node (`mcp/start.mjs`) instead of `sh`.
+2. Extract a backend interface (`status`, `control`, `setVolume`, `setShuffle`, `running`) with `mpris.js` as
+   the first implementation. Prerequisite for everything below.
+3. Make the band call `zik status --json` (polling) instead of `busctl`. It loses signal-driven refresh,
+   which the animated icon and reactivity currently rely on, so it is the delicate step.
+4. Add an SMTC backend for Windows, only with a real player to drive there. Allow a few days including
+   paths and login.
+5. Leave macOS until there is a concrete use.
