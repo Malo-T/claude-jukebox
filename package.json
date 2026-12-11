@@ -1,6 +1,6 @@
 {
     "name": "jukebox",
-    "version": "0.1.0",
+    "version": "0.4.0",
     "private": true,
     "description": "Drive a local music player from Claude Code: MCP server, CLI and player band",
     "license": "Apache-2.0",
