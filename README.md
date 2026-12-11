@@ -92,9 +92,10 @@ Search uses Deezer's public API, with no login.
 
 ### Desktop app
 
-jukebox needs the fork [Malo-T/deezer-linux](https://github.com/Malo-T/deezer-linux),
-branch `jukebox`, not the upstream [aunetx/deezer-linux](https://github.com/aunetx/deezer-linux)
-or its Flatpak, Snap and AppImage builds. The fork adds two MPRIS patches that
+The desktop app here is not the official Deezer app. It is a modified, unofficial fork,
+[Malo-T/deezer-linux](https://github.com/Malo-T/deezer-linux) (branch `jukebox`), of the
+unofficial Linux port [aunetx/deezer-linux](https://github.com/aunetx/deezer-linux). jukebox
+needs that fork, not the upstream or its Flatpak, Snap and AppImage builds. The fork adds two MPRIS patches that
 jukebox relies on: `OpenUri` plays a deezer.com link, and the `Playlists`
 interface lists the user's playlists. The branch also adds the `deezer-native`
 launcher. It builds from source:
