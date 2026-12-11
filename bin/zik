@@ -73,7 +73,7 @@ async function main(argv) {
             if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
             const command = config.launcher(p);
             const file = config.resolveCommand(command);
-            if (!file) throw new Error(`\`${command}\` not found: install ${p.id} or set launchers.${p.id} in ${config.file()}`);
+            if (!file) throw new Error(`\`${command}\` not found: install ${p.install || p.id} or set launchers.${p.id} in ${config.file()}`);
             spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
             return console.log(`started ${file}`);
         }
@@ -101,7 +101,7 @@ async function main(argv) {
                     const l = await player.loginState(p.id);
                     session = !l || l.loggedIn === null ? '  session unknown' : l.loggedIn ? `  signed in${l.user ? ` as ${l.user}` : ''}` : '  NOT signed in (zik login)';
                 }
-                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${up ? 'running' : 'not running'}${session}`);
+                console.log(`${p.id.padEnd(15)} ${command} -> ${file || `NOT FOUND (install ${p.install})`}  ${up ? 'running' : 'not running'}${session}`);
                 if (file) found++;
             }
             process.exitCode = found ? 0 : 1;
