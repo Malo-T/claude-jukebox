@@ -32,11 +32,19 @@ and the players' bus names to `BUSES` in `hooks/band.tsx`.
 
 ## Install
 
+The repository root is the plugin, so two commands install it. The MCP server
+installs its npm dependencies on first start.
+
+```sh
+claude plugin marketplace add Malo-T/claude-jukebox
+claude plugin install jukebox@jukebox --scope user
+```
+
+The `zik` CLI is optional. From a clone:
+
 ```sh
 npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
-claude plugin marketplace add ~/workspace/perso/jukebox
-claude plugin install jukebox@jukebox --scope user
 zik doctor                                # launcher found? player running? signed in?
 zik start [deezer-desktop|deezer-tui]     # launch a player
 zik tray                                  # tray icon while the deezer-tui daemon runs
