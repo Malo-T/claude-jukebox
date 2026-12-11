@@ -90,6 +90,12 @@ desktop app:
 - the daemon signals no shuffle or repeat change over D-Bus, so the band only
   picks up a change made in the TUI at the next track.
 
+The daemon has no tray icon, unlike the desktop app. `zik tray` stays in the
+foreground and shows one (a StatusNotifierItem, so GNOME needs the AppIndicator
+extension) while `org.mpris.MediaPlayer2.deezer_tui` is on the bus, and removes
+it when the daemon quits. Start it at login to get the same cue as the desktop
+app.
+
 ## Use
 
 | From       | Example                                                    |
