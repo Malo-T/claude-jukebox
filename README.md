@@ -32,6 +32,11 @@ and the players' bus names to `BUSES` in `hooks/band.tsx`.
 
 ## Install
 
+jukebox drives a Deezer player but does not include one. Without
+[deezer-tui](#deezer-tui) or the [desktop app](#desktop-app) the plugin installs
+and its tools answer "No player is running". Set up a player first, below, or
+after the plugin: `zik doctor` shows what is missing and where to get it.
+
 The repository root is the plugin, so two commands install it. The MCP server
 installs its npm dependencies on first start.
 
