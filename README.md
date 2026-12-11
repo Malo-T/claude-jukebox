@@ -37,7 +37,13 @@ npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 claude plugin marketplace add ~/workspace/perso/jukebox
 claude plugin install jukebox@jukebox --scope user
+zik doctor                                # launcher found? player running?
+zik start [deezer-desktop|deezer-tui]     # launch a player
 ```
+
+`zik start` runs the player's `start` command from the service registry. To use
+another launcher on one machine, set it in `~/.config/jukebox/config.json`:
+`{ "launchers": { "deezer-desktop": "/path/to/launcher" } }`.
 
 Then set up at least one player below.
 

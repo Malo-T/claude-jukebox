@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 const path = require('path');
 const player = require(path.join(__dirname, '..', 'lib', 'player.js'));
+const config = require(path.join(__dirname, '..', 'lib', 'config.js'));
+const { spawn } = require('child_process');
 
 const USAGE = `usage: zik <command>
   status [--short|--json]     current track
@@ -13,6 +15,8 @@ const USAGE = `usage: zik <command>
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   show                        bring the player window up
+  start [player]              launch a player (default: the first one)
+  doctor                      check each player's launcher and whether it answers
 
 JUKEBOX_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
 
@@ -61,6 +65,29 @@ async function main(argv) {
             await player.control(cmd);
             await settle(800);
             return console.log(statusLine(await player.status()));
+        case 'start': {
+            const p = rest[0] ? player.PLAYERS.find(p => p.id === rest[0]) : player.PLAYERS[0];
+            if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
+            const command = config.launcher(p);
+            const file = config.resolveCommand(command);
+            if (!file) throw new Error(`\`${command}\` not found: install ${p.id} or set launchers.${p.id} in ${config.FILE}`);
+            spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
+            return console.log(`started ${file}`);
+        }
+        case 'doctor': {
+            console.log(`config  ${config.FILE}`);
+            let found = 0;
+            let running = [];
+            try { running = await player.running(); } catch { }
+            for (const p of player.PLAYERS) {
+                const command = config.launcher(p);
+                const file = config.resolveCommand(command);
+                console.log(`${p.id.padEnd(15)} ${command} -> ${file || 'NOT FOUND'}  ${running.includes(p.id) ? 'running' : 'not running'}`);
+                if (file) found++;
+            }
+            process.exitCode = found ? 0 : 1;
+            return;
+        }
         case 'show':
             return player.raise();
         case 'vol': case 'volume':
