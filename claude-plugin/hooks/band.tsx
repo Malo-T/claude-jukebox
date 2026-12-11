@@ -56,24 +56,34 @@ const mirror: IconFrame = (step, playing) =>
     return level === 1 ? [[k, 1], [k, 2]] : [[k, 0], [k, 1], [k, 2], [k, 3]]
   })
 
-// An amplitude history sliding to the left, one new bar per step; every SCROLL_CYCLE steps
-// a silence as wide as the icon goes through, so it empties for one step.
+// An amplitude history sliding to the left, one new bar per step. Every SCROLL_CYCLE steps a gap of
+// SCROLL_REST bars goes through, narrower than the icon's six bars, so it is never entirely empty.
 const SCROLL_CYCLE = 30
-const SCROLL_REST = 6
+const SCROLL_REST = 4
 const amplitude = (t: number): number =>
-  t % SCROLL_CYCLE >= SCROLL_CYCLE - SCROLL_REST ? 0 : Math.round(wave(t * 1.7, 0) * 4)
+  t % SCROLL_CYCLE >= SCROLL_CYCLE - SCROLL_REST ? 0 : 1 + Math.round(wave(t * 1.7, 0) * 3)
 const scroll: IconFrame = (step, playing) =>
   cells(3, (i, k) => bar(k, playing ? amplitude(step + i * 2 + k) : 1))
 
-// A one-dot sine line moving along the cells.
-const line: IconFrame = (step, playing) =>
-  cells(3, (i, k) => [[k, playing ? Math.round(((Math.sin((step + i * 2 + k) * 0.9) + 1) / 2) * 3) : 3]])
+// Pseudo-random 0..1 of an integer: a pure function, so a redraw of the same step looks the same.
+const noise = (n: number): number => {
+  const x = Math.sin(n * 12.9898) * 43758.5453
+  return x - Math.floor(x)
+}
 
-// Three dots turning around the cell.
+// A one-dot sine line moving along the cells, its height changing every two columns.
+const line: IconFrame = (step, playing) =>
+  cells(3, (i, k) => {
+    const u = step + i * 2 + k
+    const swing = 0.25 + 0.75 * noise(Math.floor(u / 2))
+    return [[k, playing ? Math.round(1.5 + Math.sin(u * 0.9) * swing * 1.5) : 3]]
+  })
+
+// Three dots turning around the cell, clockwise.
 const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
 const spinner: IconFrame = (step, playing) => {
-  const at = playing ? step : 0
-  return cell([RING[at % 8], RING[(at + 1) % 8], RING[(at + 2) % 8]])
+  const at = playing ? (8 - (step % 8)) % 8 : 0
+  return cell([RING[at], RING[(at + 1) % 8], RING[(at + 2) % 8]])
 }
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.

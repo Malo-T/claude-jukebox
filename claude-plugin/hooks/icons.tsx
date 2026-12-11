@@ -4,7 +4,8 @@ import type { EngineInterface, On } from 'claude-code'
 import { EQ_TICK_MS, ICONS, selectedIcon } from './band'
 
 const PANE = 'icons'
-const PREVIEW_MS = 60_000
+// The pane redraws every tick while open; no redraw for this long means it was closed.
+const CLOSED_AFTER_MS = 2000
 // Same label shape as the band: title, dash, artist.
 const SAMPLE = 'Get Lucky — Daft Punk'
 const BUTTONS = '⏮︎  ⏸︎  ⏭︎  ⤮  ⟳'
@@ -13,14 +14,14 @@ const preview = atom({ plugin: 'jukebox', key: 'preview' } as const, 0)
 
 // Module state, like the band's ticker: a reload drops it.
 let timer: ReturnType<typeof setInterval> | undefined
-let stopAt = 0
+let lastDrawn = 0
 
 // Own timer: the band's one only runs while a track plays, and the pane must move without music.
 function startPreview($: EngineInterface): void {
-  stopAt = Date.now() + PREVIEW_MS
+  lastDrawn = Date.now()
   if (timer !== undefined) return
   timer = setInterval(() => {
-    if (Date.now() > stopAt) {
+    if (Date.now() - lastDrawn > CLOSED_AFTER_MS) {
       clearInterval(timer)
       timer = undefined
       return
@@ -32,12 +33,13 @@ function startPreview($: EngineInterface): void {
 export async function openIconsPane($: EngineInterface): Promise<string> {
   startPreview($)
   await $.ui.open({ id: PANE, title: 'Playing icons' })
-  return 'Icons pane opened. The animation stops after a minute; reopen it with /zik icons.'
+  return 'Icons pane opened. It animates while it stays open; reopen it with /zik icons.'
 }
 
 export function registerIconsPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
+    lastDrawn = Date.now()
     const step = await read($, preview)
     const styles = Object.entries(ICONS)
     // The pane clips what does not fit: spend 3 rows a style when there is room, then 2, then 1.
