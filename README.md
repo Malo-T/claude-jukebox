@@ -41,7 +41,7 @@ Search uses Deezer's public API and needs no login. The players sign in separate
    claude plugin install jukebox@jukebox --scope user
    ```
 
-2. Install a player: [deezer-tui](#deezer-tui) is the quickest.
+2. Install a player: [deezer-tui](#deezer-tui) is the easiest to set up.
 3. Run `/zik doctor` in Claude Code. It shows what is missing and where to get it.
 4. Run `/zik start`, then `/zik login`, and ask Claude to play something.
 
@@ -237,7 +237,7 @@ Start with `zik doctor` (or `/zik doctor`): it checks each player's launcher and
 
 ## Contributing
 
-The pieces:
+What lives where:
 
 | Path                         | Scope                                                       |
 |------------------------------|-------------------------------------------------------------|
