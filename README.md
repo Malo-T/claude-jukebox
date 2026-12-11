@@ -45,7 +45,7 @@ zik start [deezer-desktop|deezer-tui]     # launch a player
 available), asks which one, then how to log in (browser, pasted token, clipboard). With the browser, it also asks which one opens the login page: the
 configured one, the system default, a detected browser (from the `.desktop` files that handle `https`; Chromium-family
 browsers offer their profiles by name) or a command you type, and offers to save the choice in the config file. In Claude Code, `/zik login` runs the same questions as dialogs (the token is never typed there: it comes from the
-browser hand-over or the clipboard). `zik login --list` prints the players as JSON for such front ends. `zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
+browser hand-over or the clipboard). `zik login --list` and `zik login --browsers` print the players, and the configured and detected browsers with their profiles, as JSON for such front ends. `--browser <command|default> [--browser-arg <arg>]… [--save-browser]` picks the browser for one `--open` (and keeps it in the config). `zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
 credential: keep it out of logs, commits and chats). The token comes from the clipboard
 (`--clipboard`), a pipe, or a hidden prompt, never from the command line. `--open` opens the
 login page. For `deezer-desktop`, when a `deezer://` handler is registered, that is all: the browser hands the login to the

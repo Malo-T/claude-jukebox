@@ -272,6 +272,30 @@ test('interactive login keeps the configured browser when asked and saves nothin
     assert.equal(fs.readFileSync(config.file(), 'utf8'), before);
 });
 
+test('login --browsers lists the configured browser and the detected ones with their profiles', () => {
+    const { bin } = installFakeChrome();
+    require('../lib/config').save({ browser: ['x'] });
+    const out = require('../lib/login').browserChoices();
+    assert.deepEqual(out.configured, ['x']);
+    assert.deepEqual(out.detected, [{ name: 'Google Chrome', command: bin, family: 'chromium', profiles: [{ dir: 'Default', name: 'Perso' }, { dir: 'Profile 1', name: 'Pro' }] }]);
+});
+
+test('login --open takes the browser from --browser/--browser-arg and saves it with --save-browser', async () => {
+    const { bin, opened } = installFakeChrome();
+    stubOnPath('deezer-native', 'true');
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    const { run, CALLBACK_URL } = require('../lib/login');
+    await run(['deezer-desktop', '--open', '--browser', bin, '--browser-arg', '--profile-directory=Profile 1', '--save-browser']);
+    assert.equal(await waitForFile(opened), `--profile-directory=Profile 1 ${CALLBACK_URL}`);
+    assert.deepEqual(require('../lib/config').load().browser, [bin, '--profile-directory=Profile 1']);
+    await run(['deezer-desktop', '--open', '--browser', 'default', '--save-browser']);
+    assert.equal(require('../lib/config').load().browser, undefined);
+});
+
+test('--browser-arg without --browser is refused', async () => {
+    await assert.rejects(require('../lib/login').run(['deezer-desktop', '--open', '--browser-arg', 'x']), /--browser <command\|default> is required/);
+});
+
 test('config.save keeps the other keys and the 0600 mode', () => {
     const config = require('../lib/config');
     config.save({ launchers: { a: 'b' } });

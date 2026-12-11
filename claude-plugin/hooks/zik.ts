@@ -1,5 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
+type Browser = { name: string; command: string; family: string; profiles: { dir: string; name: string }[] }
 type Row = { id: string; installed: boolean; running: boolean; autoLogin: boolean }
 
 // /zik runs the local CLI and shows its output without a model turn.
@@ -49,7 +50,9 @@ async function guidedLogin($: EngineInterface, run: Run): Promise<string> {
 
   let flags = ['--clipboard']
   if (method === browser) {
-    const opened = await run(['login', id, '--open'])
+    const choice = await chooseBrowser($, run)
+    if (!choice) return 'Cancelled.'
+    const opened = await run(['login', id, '--open', ...choice])
     const text = (opened.stdout + opened.stderr).trim()
     if (opened.exitCode !== 0) return text
     // The desktop app gets the login from the browser by itself; the others need the copied link.
@@ -71,4 +74,48 @@ async function guidedLogin($: EngineInterface, run: Run): Promise<string> {
     out = (result.stdout + result.stderr).trim()
   }
   return out || (result.exitCode === 0 ? 'ok' : `zik exited with ${result.exitCode}`)
+}
+
+// ui.ask takes 2 to 4 options: longer lists are paged, the last slot of a page being "More…".
+async function pick($: EngineInterface, title: string, labels: string[]): Promise<string | undefined> {
+  const more = 'More…'
+  let rest = labels
+  while (rest.length > 4) {
+    const page = rest.slice(0, 3)
+    const answer = await $.ui.ask(title, [...page, more])
+    if (answer !== more) return page.includes(answer as string) ? (answer as string) : undefined
+    rest = rest.slice(3)
+  }
+  if (rest.length === 1) return rest[0]
+  const answer = await $.ui.ask(title, rest)
+  return rest.includes(answer as string) ? (answer as string) : undefined
+}
+
+// Returns the flags of the login command that select the browser ([] keeps the configured one), or undefined if cancelled.
+async function chooseBrowser($: EngineInterface, run: Run): Promise<string[] | undefined> {
+  const listed = await run(['login', '--browsers'])
+  if (listed.exitCode !== 0) return []
+  const { configured, detected }: { configured: string[] | null; detected: Browser[] } = JSON.parse(listed.stdout)
+
+  const keep = `Keep the configured one (${(configured ?? []).join(' ')})`
+  const system = 'System default browser'
+  const labels = [...(configured ? [keep] : []), system, ...detected.map((b) => b.name)]
+  const picked = await pick($, 'Which browser opens the login page?', labels)
+  if (!picked) return undefined
+  if (picked === keep) return []
+
+  let flags = ['--browser', 'default']
+  if (picked !== system) {
+    const browser = detected.find((b) => b.name === picked)!
+    flags = ['--browser', browser.command]
+    if (browser.profiles.length > 1) {
+      const name = await pick($, `Which ${browser.name} profile?`, browser.profiles.map((p) => p.name))
+      const profile = browser.profiles.find((p) => p.name === name)
+      if (!profile) return undefined
+      flags.push('--browser-arg', `--profile-directory=${profile.dir}`)
+    }
+  }
+  const yes = 'Yes, save it'
+  const save = await $.ui.ask('Use this browser for the next logins too?', [yes, 'No'])
+  return save === yes ? [...flags, '--save-browser'] : flags
 }
