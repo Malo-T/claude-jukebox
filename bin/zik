@@ -52,6 +52,11 @@ function searchRow(r) {
 
 async function main(argv) {
     const [cmd, ...rest] = argv;
+    // MPRIS and the session bus exist on Linux only: fail with a clear message, not a D-Bus stack trace.
+    if (process.platform !== 'linux') {
+        if (cmd === 'status' && rest.includes('--short')) return;
+        throw new Error(`${process.platform} is not supported: jukebox needs MPRIS over D-Bus, so Linux only`);
+    }
     switch (cmd) {
         case 'status': {
             const short = rest.includes('--short');
