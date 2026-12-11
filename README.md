@@ -39,6 +39,7 @@ claude plugin marketplace add ~/workspace/perso/jukebox
 claude plugin install jukebox@jukebox --scope user
 zik doctor                                # launcher found? player running? signed in?
 zik start [deezer-desktop|deezer-tui]     # launch a player
+zik tray                                  # tray icon while the deezer-tui daemon runs
 ```
 
 `zik login` alone, in a terminal, is interactive: it lists the installed players (`spotify` and others show as not
@@ -98,8 +99,19 @@ desktop app:
 The daemon has no tray icon, unlike the desktop app. `zik tray` stays in the
 foreground and shows one (a StatusNotifierItem, so GNOME needs the AppIndicator
 extension) while `org.mpris.MediaPlayer2.deezer_tui` is on the bus, and removes
-it when the daemon quits. Start it at login to get the same cue as the desktop
-app.
+it when the daemon quits. The icon is the Deezer heart with a dark `>_` badge,
+so it cannot be mistaken for the desktop app's, and the tooltip says
+`deezer-tui`. It has no menu and ignores clicks.
+
+To start it at login, save this as `~/.config/autostart/zik-tray.desktop`
+(adjust the path if `zik` is not in `~/.local/bin`):
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=zik tray
+Exec=%h/.local/bin/zik tray
+```
 
 ## Use
 
