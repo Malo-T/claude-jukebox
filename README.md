@@ -164,6 +164,12 @@ The plugin also draws the current track in the band above the prompt, with
 as soon as the track or a mode changes. Deezer ignores the repeat button on a
 Flow or a mix. [Configuration](#plugin-options) covers its placement, buttons and width.
 
+![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
+
+The animation is simulated and lives on the orphan `assets` branch, so the history of `main` stays free of
+binaries. `node assets/demo/band-gif.js` redraws it from the icon frames of `hooks/band.tsx`, with no player
+running (needs `google-chrome` and `ffmpeg`). To publish a new version, commit `assets/band.gif` on `assets`.
+
 ### Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with
