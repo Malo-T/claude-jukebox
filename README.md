@@ -110,7 +110,7 @@ To start it at login, save this as `~/.config/autostart/zik-tray.desktop`
 [Desktop Entry]
 Type=Application
 Name=zik tray
-Exec=%h/.local/bin/zik tray
+Exec=sh -c 'exec "$HOME/.local/bin/zik" tray'
 ```
 
 ## Use
