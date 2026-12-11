@@ -1,6 +1,7 @@
 import type { Register } from 'claude-code'
 
 import { registerBand, watch } from './band'
+import { registerIconsPane } from './icons'
 import { addZikCommand, registerZik } from './zik'
 
 // One session.start for the module: the validator refuses two without a matcher.
@@ -12,5 +13,6 @@ export const register: Register = (on, options) => {
     return started
   })
   registerZik(on)
+  registerIconsPane(on)
   registerBand(on, options)
 }
