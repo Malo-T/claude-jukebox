@@ -196,3 +196,15 @@ test('interactive login hands a token to a running deezer-tui', async () => {
     await require('../lib/login').interactive(io);
     assert.match(io.asked[1], /1\) paste the deezer:\/\/autolog\//);
 });
+
+test('login --list reports installed, running and automatic-login state per player', async () => {
+    stubOnPath('deezer-native', 'true');
+    stubOnPath('xdg-mime', 'echo dev.aunetx.deezer.desktop');
+    const rows = await require('../lib/login').list();
+    const desktop = rows.find(r => r.id === 'deezer-desktop');
+    const tui = rows.find(r => r.id === 'deezer-tui');
+    assert.equal(desktop.installed, true);
+    assert.equal(desktop.autoLogin, true);
+    assert.equal(tui.installed, false);
+    assert.equal(tui.autoLogin, false);
+});
