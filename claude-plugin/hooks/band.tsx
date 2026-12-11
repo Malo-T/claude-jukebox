@@ -9,7 +9,7 @@ const frame = atom({ plugin: 'jukebox', key: 'frame' } as const, 0)
 
 // The MPRIS players, in the order the band prefers them when several run and none plays.
 // Keep in step with the players of each service under lib/services/.
-const BUSES = ['org.mpris.MediaPlayer2.deezer', 'org.mpris.MediaPlayer2.deezer_tui']
+const BUSES = ['org.mpris.MediaPlayer2.deezer_tui', 'org.mpris.MediaPlayer2.deezer']
 const OBJECT = '/org/mpris/MediaPlayer2'
 const PLAYER = 'org.mpris.MediaPlayer2.Player'
 // Track changes and play/pause come as PropertiesChanged; start and quit as NameOwnerChanged.
@@ -159,7 +159,7 @@ async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying |
   }
 }
 
-// The playing player wins, then the first one with a track loaded.
+// The playing player wins, then the first one with a track loaded (deezer-tui comes first).
 async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
   const all = await Promise.all(BUSES.map(bus => readPlayer($, bus).catch(() => null)))
   return all.find(p => p?.isPlaying) ?? all.find(p => p !== null) ?? null

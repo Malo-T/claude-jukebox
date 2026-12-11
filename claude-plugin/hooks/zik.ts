@@ -36,7 +36,7 @@ type Run = (args: string[], timeoutMs?: number) => Promise<{ exitCode: number | 
 async function guidedLogin($: EngineInterface, run: Run): Promise<string> {
   const listed = await run(['login', '--list'])
   if (listed.exitCode !== 0) return (listed.stdout + listed.stderr).trim() || 'zik login --list failed'
-  const players: Row[] = JSON.parse(listed.stdout).filter((p: Row) => p.installed)
+  const players: Row[] = JSON.parse(listed.stdout).filter((p: Row) => p.installed).sort((a: Row, b: Row) => Number(b.id === 'deezer-tui') - Number(a.id === 'deezer-tui')) // deezer-tui first
   if (!players.length) return 'No supported player is installed (deezer-desktop, deezer-tui).'
 
   const id = players.length === 1 ? players[0]!.id : await $.ui.ask('Which player?', players.map((p) => p.id))
