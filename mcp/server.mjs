@@ -24,7 +24,7 @@ function tool(name, description, inputSchema, run) {
 
 const settle = ms => new Promise(r => setTimeout(r, ms));
 
-tool('deezer_status', 'Current Deezer track, artist, album, play state, position, volume, shuffle and repeat.', {},
+tool('deezer_status', 'Current Deezer track, artist, album, play state, position, volume, shuffle and repeat, and which player app (deezer-desktop or deezer-tui) is driven.', {},
     () => player.status());
 
 tool('deezer_playback', 'Control playback: toggle play/pause, play, pause, next or previous track. Returns the resulting status.',

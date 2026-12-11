@@ -5,13 +5,15 @@ import type { Loop, NowPlaying } from '../types'
 
 const now = atom({ plugin: 'deezer', key: 'now' } as const, null)
 
-const BUS = 'org.mpris.MediaPlayer2.deezer'
+// The Deezer players, in the order the band prefers them when both run and neither plays.
+// Keep in step with the bus of each module under lib/players/.
+const BUSES = ['org.mpris.MediaPlayer2.deezer', 'org.mpris.MediaPlayer2.deezer_tui']
 const OBJECT = '/org/mpris/MediaPlayer2'
 const PLAYER = 'org.mpris.MediaPlayer2.Player'
 // Track changes and play/pause come as PropertiesChanged; start and quit as NameOwnerChanged.
 const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
-  `type='signal',member='NameOwnerChanged',arg0='${BUS}'`,
+  ...BUSES.map(bus => `type='signal',member='NameOwnerChanged',arg0='${bus}'`),
 ]
 // Five one-cell glyphs padded to three cells each, for a wider click target.
 // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
@@ -25,25 +27,26 @@ const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as c
 let watching = false
 let queue: Promise<void> = Promise.resolve()
 
-async function getProperty($: EngineInterface, name: string): Promise<any> {
+async function getProperty($: EngineInterface, bus: string, name: string): Promise<any> {
   const { exitCode, stdout } = await $.process.run(
-    ['busctl', '--user', '--json=short', 'get-property', BUS, OBJECT, PLAYER, name],
+    ['busctl', '--user', '--json=short', 'get-property', bus, OBJECT, PLAYER, name],
     { timeoutMs: 2000 },
   )
   return exitCode === 0 ? JSON.parse(stdout).data : undefined
 }
 
-async function readPlayer($: EngineInterface): Promise<NowPlaying | null> {
+async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying | null> {
   const [meta, status, shuffle, loop] = await Promise.all([
-    getProperty($, 'Metadata'),
-    getProperty($, 'PlaybackStatus'),
-    getProperty($, 'Shuffle'),
-    getProperty($, 'LoopStatus'),
+    getProperty($, bus, 'Metadata'),
+    getProperty($, bus, 'PlaybackStatus'),
+    getProperty($, bus, 'Shuffle'),
+    getProperty($, bus, 'LoopStatus'),
   ])
   const title = meta?.['xesam:title']?.data
   if (!title) return null
   const artists: string[] = meta['xesam:artist']?.data ?? []
   return {
+    bus,
     title,
     artist: artists.join(', '),
     isPlaying: status === 'Playing',
@@ -52,10 +55,16 @@ async function readPlayer($: EngineInterface): Promise<NowPlaying | null> {
   }
 }
 
+// The playing player wins, then the first one with a track loaded.
+async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
+  const all = await Promise.all(BUSES.map(bus => readPlayer($, bus).catch(() => null)))
+  return all.find(p => p?.isPlaying) ?? all.find(p => p !== null) ?? null
+}
+
 // Serialised so that a burst of signals lands in order, the last read winning.
 function refresh($: EngineInterface): void {
   queue = queue.then(async () => {
-    const next = await readPlayer($).catch(() => null)
+    const next = await readPlayers($)
     await update($, now, () => next)
   }).catch(() => undefined)
 }
@@ -76,14 +85,21 @@ export function watch($: EngineInterface): void {
   })()
 }
 
-function send($: EngineInterface, method: 'Previous' | 'PlayPause' | 'Next'): Promise<unknown> {
-  return $.process.run(['busctl', '--user', 'call', BUS, OBJECT, PLAYER, method], { timeoutMs: 2000 }).catch(() => undefined)
+function send($: EngineInterface, bus: string, method: 'Previous' | 'PlayPause' | 'Next'): Promise<unknown> {
+  return $.process.run(['busctl', '--user', 'call', bus, OBJECT, PLAYER, method], { timeoutMs: 2000 }).catch(() => undefined)
 }
 
-function setProperty($: EngineInterface, name: string, type: 'b' | 's', value: string): Promise<unknown> {
-  return $.process
-    .run(['busctl', '--user', 'set-property', BUS, OBJECT, PLAYER, name, type, value], { timeoutMs: 2000 })
+// deezer-tui emits no PropertiesChanged for Shuffle and LoopStatus and applies writes
+// asynchronously, so read back a moment after a write.
+const READ_BACK_MS = 300
+
+async function setProperty($: EngineInterface, name: string, type: 'b' | 's', value: (t: NowPlaying) => string): Promise<void> {
+  const track = await read($, now)
+  if (track === null) return
+  await $.process
+    .run(['busctl', '--user', 'set-property', track.bus, OBJECT, PLAYER, name, type, value(track)], { timeoutMs: 2000 })
     .catch(() => undefined)
+  setTimeout(() => refresh($), READ_BACK_MS)
 }
 
 export function registerBand(on: On, options: PluginOptions): void {
@@ -108,12 +124,12 @@ export function registerBand(on: On, options: PluginOptions): void {
 
     const buttons = (
       <Box key="buttons" flexShrink={0} width={BUTTONS_COLUMNS}>
-        <Button key="prev" label=" ⏮︎ " plain onPress={() => send($, 'Previous')} />
-        <Button key="toggle" label={track.isPlaying ? ' ⏸︎ ' : ' ▶︎ '} plain onPress={() => send($, 'PlayPause')} />
-        <Button key="next" label=" ⏭︎ " plain onPress={() => send($, 'Next')} />
-        <Button key="shuffle" label=" ⤮ " plain dimColor={!track.isShuffled} onPress={async () => setProperty($, 'Shuffle', 'b', String(!(await read($, now))?.isShuffled))} />
+        <Button key="prev" label=" ⏮︎ " plain onPress={() => send($, track.bus, 'Previous')} />
+        <Button key="toggle" label={track.isPlaying ? ' ⏸︎ ' : ' ▶︎ '} plain onPress={() => send($, track.bus, 'PlayPause')} />
+        <Button key="next" label=" ⏭︎ " plain onPress={() => send($, track.bus, 'Next')} />
+        <Button key="shuffle" label=" ⤮ " plain dimColor={!track.isShuffled} onPress={() => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled))} />
         <Button key="repeat" label={track.loop === 'Track' ? ' ⟳¹' : ' ⟳ '} plain dimColor={track.loop === 'None'}
-          onPress={async () => setProperty($, 'LoopStatus', 's', NEXT_LOOP[(await read($, now))?.loop ?? 'None'])} />
+          onPress={() => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop])} />
       </Box>
     )
     const title = (
