@@ -17,23 +17,36 @@ const TICK_MS = 160, PLAY_STEPS = 24, PAUSE_STEPS = 10;
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const label = 'One More Time — Daft Punk';
 
+// Terminal look: Ghostty defaults (JetBrains Mono, #282c34). A terminal puts every character in its own
+// fixed-width cell whatever font the glyph comes from, so do the same instead of trusting the font metrics.
+// FONT_FILE (optional): path to JetBrainsMono-Regular.ttf.
+const seg = new Intl.Segmenter();
+const cells = (s, cls = '') => [...seg.segment(s)].map(({ segment: c }) =>
+    c === ' ' ? ' ' : `<i${cls ? ` class="${cls}"` : ''}>${esc(c)}</i>`).join('');
+const BODY_COLUMNS = 64, BAND_COLUMNS = 50;
+const FONT_FILE = process.env.FONT_FILE;
+
 function page(step, playing) {
     const glyph = icon(step, playing);
-    const title = `${glyph}${glyph && ' '}${label}`;
-    const dim = s => `<span class="dim">${s}</span>`;
-    const buttons = ` ⏮︎  ${playing ? ' ⏸︎ ' : ' ▶︎ '} ⏭︎  ⤮ ${dim(' ⟳ ')}`;
-    const band = `${buttons} ${playing ? esc(title) : dim(esc(title))}`;
+    const cls = playing ? '' : 'dim';
+    const buttons = ` ⏮︎  ${playing ? '⏸︎' : '▶︎'}  ⏭︎  ⤮  `;
+    // Default config: placement right, 50 columns wide, in a 64-column body.
+    const band = `${' '.repeat(BODY_COLUMNS - BAND_COLUMNS)}${cells(buttons)}${cells('⟳', 'dim')}  ${cells(glyph || ' ', cls)} ${cells(label, cls)}`;
+    // Native Claude Code control that hides the panel; its exact position is a guess (right end of the row).
+    const hide = `<span class="hide">${cells('[-]', 'dim')}</span>`;
     return `<!doctype html><meta charset="utf-8"><style>
-body{margin:0;background:#1e1e2e;color:#cdd6f4;font:16px/24px "FiraMono Nerd Font","DejaVu Sans Mono",monospace;white-space:pre;padding:16px}
-.dim{opacity:.5}.g{color:#a6e3a1}.rule{color:#585b70}.b{font-weight:bold}
-</style><body><span class="b">&gt;</span> joue Discovery de Daft Punk
+${FONT_FILE ? `@font-face{font-family:"JetBrains Mono";src:url("file://${FONT_FILE}")}` : ''}
+body{margin:0;background:#282c34;color:#fff;font:16px/24px "JetBrains Mono","FiraMono Nerd Font Mono","DejaVu Sans Mono",monospace;white-space:pre;padding:16px}
+i{font-style:normal;display:inline-block;width:9.6px;text-align:center;overflow:visible;white-space:pre}
+.row{position:relative;display:inline-block}.hide{position:absolute;left:${(BODY_COLUMNS - 3) * 9.6}px;top:0}.dim{opacity:.5}.g{color:#a6e3a1}.rule{color:#585b70}.b{font-weight:bold}
+</style><body>${cells('>', 'b')} ${cells('play Discovery by Daft Punk')}
 
-<span class="g">●</span> C'est lancé : Discovery, en lecture aléatoire.
+${cells('●', 'g')} ${cells('Playing Discovery, shuffled.')}
 
-${band}
-<span class="rule">${'─'.repeat(64)}</span>
-&gt; 
-<span class="rule">${'─'.repeat(64)}</span></body>`;
+<span class="row">${band}${hide}</span>
+<span class="rule">${cells('─'.repeat(BODY_COLUMNS))}</span>
+${cells('> ')}
+<span class="rule">${cells('─'.repeat(BODY_COLUMNS))}</span></body>`;
 }
 
 const dir = fs.mkdtempSync(path.join(process.env.CLAUDE_JOB_DIR ? path.join(process.env.CLAUDE_JOB_DIR, 'tmp') : os.tmpdir(), 'band-'));
@@ -44,7 +57,7 @@ for (let t = 0, step = 0; t < total; t++) {
     const html = path.join(dir, `f${String(t).padStart(3, '0')}.html`);
     fs.writeFileSync(html, page(step, playing));
     execFileSync('google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
-        `--screenshot=${html.replace('.html', '.png')}`, '--window-size=760,224', `file://${html}`], { stdio: 'ignore' });
+        `--screenshot=${html.replace('.html', '.png')}`, '--window-size=648,224', `file://${html}`], { stdio: 'ignore' });
 }
 const out = path.join(__dirname, '..', 'band.gif');
 execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', String(1000 / TICK_MS), '-i', path.join(dir, 'f%03d.png'),
