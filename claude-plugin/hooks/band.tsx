@@ -71,13 +71,34 @@ const noise = (n: number): number => {
   return x - Math.floor(x)
 }
 
-// A one-dot sine line moving along the cells, its height changing every two columns.
+// A one-dot wave made of half-waves of random length (2 to 4 columns), alternating crest (rows 0-1) and
+// trough (rows 2-3). Extremes are drawn once and kept, so a step always redraws the same wave.
+const extremes: { at: number; row: number }[] = [{ at: 0, row: 2 }]
+const growExtremes = (until: number): void => {
+  while (extremes[extremes.length - 1].at <= until) {
+    const h = extremes.length
+    const last = extremes[h - 1]
+    const isCrest = h % 2 === 1
+    const group = isCrest ? [0, 1] : [2, 3]
+    let row = group[Math.floor(noise(h * 13.7 + 5) * 2)]
+    // A crest (or trough) rarely repeats the previous one's height, and never three times in a row.
+    const [prev, before] = [extremes[h - 2]?.row, extremes[h - 4]?.row]
+    if (row === prev && (row === before || noise(h * 5.1 + 2) < 0.7)) row = group[1 - group.indexOf(row)]
+    // A crest on row 1 over a trough on row 2 would draw a flat line.
+    if (isCrest ? row === 1 && last.row === 2 : row === 2 && last.row === 1) row = isCrest ? 0 : 3
+    extremes.push({ at: last.at + 2 + Math.floor(noise(h * 7.3 + 1) * 3), row })
+  }
+}
+const waveRow = (u: number): number => {
+  growExtremes(u)
+  let j = extremes.length - 2
+  while (extremes[j].at > u) j--
+  const [from, to] = [extremes[j], extremes[j + 1]]
+  const t = (u - from.at) / (to.at - from.at)
+  return Math.round(from.row + (to.row - from.row) * ((1 - Math.cos(Math.PI * t)) / 2))
+}
 const line: IconFrame = (step, playing) =>
-  cells(3, (i, k) => {
-    const u = step + i * 2 + k
-    const swing = 0.25 + 0.75 * noise(Math.floor(u / 2))
-    return [[k, playing ? Math.round(1.5 + Math.sin(u * 0.9) * swing * 1.5) : 3]]
-  })
+  cells(3, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
 
 // Three dots turning around the cell, clockwise.
 const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
