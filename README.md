@@ -9,6 +9,8 @@ or click the player band above the prompt.
 
 - Ask in plain language, for example "play my UK Garage playlist" or "skip this one". Claude calls the MCP tools
   (`search`, `play`, `my_playlists`, `playback`, `set_volume`, `shuffle`, `status`).
+  The plugin also ships a `music` agent on Haiku with only the jukebox tools, so Claude can hand such requests to
+  a small model instead of answering them itself.
 - Type `/zik` commands for instant control, such as `/zik next`, `/zik vol 40` or `/zik search -t album discovery`.
   They run without a model turn.
 - Read the player band above the prompt. It shows the current track, an animated icon and buttons for previous,
