@@ -1,0 +1,123 @@
+// zik login against a fake deezer-tui daemon and a stub desktop launcher; never the real ones.
+const { test, beforeEach, afterEach } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const net = require('net');
+const os = require('os');
+const path = require('path');
+const readline = require('readline');
+
+const ARL = 'ab'.repeat(96);
+const REAL_PATH = process.env.PATH;
+let dir, server;
+
+// `outcome(arl)` decides what a Login leads to: { user }, { error } or { profiles: [{ USER_ID, BLOG_NAME }] }.
+function startDaemon(outcome) {
+    const state = { screen: 'Login', login_loading: false, login_error: null, family_profiles: [], user_name: null };
+    const received = [];
+    server = net.createServer(conn => {
+        const send = () => conn.write(JSON.stringify({ Snapshot: state }) + '\n');
+        const tick = setInterval(send, 40);
+        conn.on('close', () => clearInterval(tick));
+        conn.on('error', () => { });
+        const finish = result => {
+            state.login_loading = false;
+            if (result.error) Object.assign(state, { screen: 'Login', login_error: result.error });
+            else if (result.profiles) Object.assign(state, { screen: 'Login', family_profiles: result.profiles });
+            else Object.assign(state, { screen: 'Main', user_name: result.user, family_profiles: [] });
+        };
+        readline.createInterface({ input: conn }).on('line', line => {
+            const msg = JSON.parse(line);
+            received.push(msg);
+            if (msg.Login) {
+                Object.assign(state, { login_loading: true, login_error: null });
+                setTimeout(() => finish(outcome(msg.Login.arl)), 120);
+            } else if (msg.SelectFamilyProfile) {
+                state.login_loading = true;
+                setTimeout(() => finish({ user: `profile ${msg.SelectFamilyProfile.profile_id}` }), 120);
+            }
+        });
+        send();
+    });
+    return new Promise(resolve => server.listen(process.env.DEEZER_TUI_SOCKET, () => resolve(received)));
+}
+
+beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-login-'));
+    fs.mkdirSync(path.join(dir, 'bin'));
+    process.env.DEEZER_TUI_SOCKET = path.join(dir, 'daemon.sock');
+    process.env.XDG_CONFIG_HOME = path.join(dir, 'config');
+    // Empty PATH dir: a launcher that is not the stub must not be found, so no real app can start.
+    process.env.PATH = path.join(dir, 'bin');
+});
+
+afterEach(() => {
+    process.env.PATH = REAL_PATH;
+    server?.close();
+    server = null;
+    fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('parseArl takes a link, a full web link or the bare token, and nothing else', () => {
+    const { parseArl } = require('../lib/login');
+    assert.equal(parseArl(`deezer://autolog/${ARL}`), ARL);
+    assert.equal(parseArl(`deezer://www.deezer.com/autolog/${ARL}/`), ARL);
+    assert.equal(parseArl(`  ${ARL}\n`), ARL);
+    assert.equal(parseArl('deezer://autolog/short'), null);
+    assert.equal(parseArl('hello'), null);
+});
+
+test('tui login sends the token and reports the user', async () => {
+    const received = await startDaemon(() => ({ user: 'Malo' }));
+    const out = await require('../lib/player').login('deezer-tui', ARL);
+    assert.deepEqual(out, { user: 'Malo' });
+    assert.deepEqual(received, [{ Login: { arl: ARL } }]);
+});
+
+test('tui login fails with the daemon error and without echoing the token', async () => {
+    await startDaemon(() => ({ error: 'Invalid ARL token' }));
+    await assert.rejects(require('../lib/player').login('deezer-tui', ARL), e => {
+        assert.match(e.message, /Invalid ARL token/);
+        assert.ok(!e.message.includes(ARL));
+        return true;
+    });
+});
+
+test('tui login stops on a Family account without a way to choose', async () => {
+    await startDaemon(() => ({ profiles: [{ USER_ID: 1, BLOG_NAME: 'Dad' }, { USER_ID: 2, BLOG_NAME: 'Kid' }] }));
+    await assert.rejects(require('../lib/player').login('deezer-tui', ARL), /several profiles/);
+});
+
+test('tui login picks the chosen Family profile', async () => {
+    const received = await startDaemon(() => ({ profiles: [{ USER_ID: 1, BLOG_NAME: 'Dad' }, { USER_ID: 2, BLOG_NAME: 'Kid' }] }));
+    let offered;
+    const out = await require('../lib/player').login('deezer-tui', ARL, {
+        chooseProfile: async profiles => { offered = profiles; return '2'; },
+    });
+    assert.deepEqual(offered, [{ id: '1', name: 'Dad' }, { id: '2', name: 'Kid' }]);
+    assert.deepEqual(out, { user: 'profile 2' });
+    assert.deepEqual(received[1], { SelectFamilyProfile: { profile_id: 2 } });
+});
+
+test('tui login rejects a profile the account does not have', async () => {
+    await startDaemon(() => ({ profiles: [{ USER_ID: 1, BLOG_NAME: 'Dad' }, { USER_ID: 2, BLOG_NAME: 'Kid' }] }));
+    await assert.rejects(
+        require('../lib/player').login('deezer-tui', ARL, { chooseProfile: async () => '9' }),
+        /not one of this account's/);
+});
+
+test('desktop login hands the app a deezer://autolog link through its launcher', async () => {
+    const record = path.join(dir, 'argv');
+    const stub = path.join(dir, 'launcher');
+    fs.writeFileSync(stub, `#!/bin/sh\nprintf '%s' "$1" > ${record}\n`, { mode: 0o755 });
+    fs.mkdirSync(process.env.XDG_CONFIG_HOME + '/jukebox', { recursive: true });
+    fs.writeFileSync(process.env.XDG_CONFIG_HOME + '/jukebox/config.json', JSON.stringify({ launchers: { 'deezer-desktop': stub } }));
+    const out = await require('../lib/player').login('deezer-desktop', ARL);
+    assert.deepEqual(out, { user: null });
+    for (let i = 0; i < 50 && !fs.existsSync(record); i++) await new Promise(r => setTimeout(r, 40));
+    assert.equal(fs.readFileSync(record, 'utf8'), `deezer://autolog/${ARL}`);
+});
+
+test('an unknown player is refused', async () => {
+    await assert.rejects(require('../lib/player').login('nope', ARL), /player must be one of/);
+});

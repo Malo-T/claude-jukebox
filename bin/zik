@@ -16,6 +16,8 @@ const USAGE = `usage: zik <command>
                               --top: an artist's top tracks instead of their mix
   show                        bring the player window up
   start [player]              launch a player (default: the first one)
+  login [player] [--open] [--clipboard] [--profile <id|name>]
+                              log a player in with a Deezer link or arl token
   doctor                      check each player's launcher and whether it answers
 
 JUKEBOX_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
@@ -70,12 +72,14 @@ async function main(argv) {
             if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
             const command = config.launcher(p);
             const file = config.resolveCommand(command);
-            if (!file) throw new Error(`\`${command}\` not found: install ${p.id} or set launchers.${p.id} in ${config.FILE}`);
+            if (!file) throw new Error(`\`${command}\` not found: install ${p.id} or set launchers.${p.id} in ${config.file()}`);
             spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
             return console.log(`started ${file}`);
         }
+        case 'login':
+            return require(path.join(__dirname, '..', 'lib', 'login.js')).run(rest);
         case 'doctor': {
-            console.log(`config  ${config.FILE}`);
+            console.log(`config  ${config.file()}`);
             let found = 0;
             let running = [];
             try { running = await player.running(); } catch { }
