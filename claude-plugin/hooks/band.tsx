@@ -33,7 +33,7 @@ const wave = (step: number, i: number): number =>
 // Braille cell: DOTS[column][row from the top] is the bit of that dot.
 type Dot = [column: number, row: number]
 const DOTS = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]]
-const cell = (dots: Dot[]): string => String.fromCodePoint(0x2800 + dots.reduce((mask, [c, r]) => mask | DOTS[c][r], 0))
+const cell = (dots: Dot[]): string => String.fromCodePoint(0x2800 + dots.reduce((mask, [c, r]) => mask | DOTS[c]![r]!, 0))
 // The dots of a bar of height 0..4 growing from the bottom.
 const bar = (column: number, height: number): Dot[] => Array.from({ length: height }, (_, r) => [column, 3 - r])
 const cells = (count: number, dots: (index: number, column: number) => Dot[]): string =>
@@ -74,15 +74,15 @@ const noise = (n: number): number => {
 // trough (rows 2-3). Extremes are drawn once and kept, so a step always redraws the same wave.
 const extremes: { at: number; row: number }[] = [{ at: 0, row: 2 }]
 const growExtremes = (until: number): void => {
-  while (extremes[extremes.length - 1].at <= until) {
+  while (extremes[extremes.length - 1]!.at <= until) {
     const h = extremes.length
-    const last = extremes[h - 1]
+    const last = extremes[h - 1]!
     const isCrest = h % 2 === 1
     const group = isCrest ? [0, 1] : [2, 3]
-    let row = group[Math.floor(noise(h * 13.7 + 5) * 2)]
+    let row = group[Math.floor(noise(h * 13.7 + 5) * 2)]!
     // A crest (or trough) rarely repeats the previous one's height, and never three times in a row.
     const [prev, before] = [extremes[h - 2]?.row, extremes[h - 4]?.row]
-    if (row === prev && (row === before || noise(h * 5.1 + 2) < 0.7)) row = group[1 - group.indexOf(row)]
+    if (row === prev && (row === before || noise(h * 5.1 + 2) < 0.7)) row = group[1 - group.indexOf(row)]!
     // A crest on row 1 over a trough on row 2 would draw a flat line.
     if (isCrest ? row === 1 && last.row === 2 : row === 2 && last.row === 1) row = isCrest ? 0 : 3
     extremes.push({ at: last.at + 2 + Math.floor(noise(h * 7.3 + 1) * 3), row })
@@ -91,8 +91,8 @@ const growExtremes = (until: number): void => {
 const waveRow = (u: number): number => {
   growExtremes(u)
   let j = extremes.length - 2
-  while (extremes[j].at > u) j--
-  const [from, to] = [extremes[j], extremes[j + 1]]
+  while (extremes[j]!.at > u) j--
+  const [from, to] = [extremes[j]!, extremes[j + 1]!]
   const t = (u - from.at) / (to.at - from.at)
   return Math.round(from.row + (to.row - from.row) * ((1 - Math.cos(Math.PI * t)) / 2))
 }
@@ -103,7 +103,7 @@ const line = (cellCount: number): IconFrame => (step, playing) =>
 const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
 const spinner: IconFrame = (step, playing) => {
   const at = playing ? (8 - (step % 8)) % 8 : 0
-  return cell([RING[at], RING[(at + 1) % 8], RING[(at + 2) % 8]])
+  return cell([RING[at]!, RING[(at + 1) % 8]!, RING[(at + 2) % 8]!])
 }
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
@@ -221,7 +221,7 @@ export function registerBand(on: On, options: PluginOptions): void {
   const placement = (['left', 'center', 'right'].includes(String(options.placement)) ? options.placement : 'right') as Placement
   const buttonsLeft = options.buttons !== 'right'
   selectedIcon = String(options.icon) in ICONS ? String(options.icon) : DEFAULT_ICON
-  const icon = ICONS[selectedIcon]
+  const icon = ICONS[selectedIcon]!
   const width = Math.max(20, Number(options.width) || 50)
   watching = false
   if (ticker !== undefined) clearInterval(ticker)
