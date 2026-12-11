@@ -23,7 +23,7 @@ const BUTTONS_COLUMNS = 15
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 const LEVELS = '▁▂▃▄▅▆▇█'
-const EQ_TICK_MS = 160
+export const EQ_TICK_MS = 160
 
 type IconFrame = (step: number, playing: boolean) => string
 
@@ -49,7 +49,7 @@ const cycle = (frames: string, every: number): IconFrame => (step, playing) =>
   playing ? frames[Math.floor(step / every) % frames.length] : frames[0]
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
-const ICONS: Record<string, IconFrame> = {
+export const ICONS: Record<string, IconFrame> = {
   braille: braille(3),
   'braille-4': braille(4),
   'braille-2': braille(2),
@@ -59,7 +59,9 @@ const ICONS: Record<string, IconFrame> = {
   quadrants: cycle('▖▌▛▜▐▗', 1),
   notes: cycle('♪♫', 3),
 }
-const DEFAULT_ICON = 'braille'
+export const DEFAULT_ICON = 'braille'
+// Style picked in the plugin config, read by the icons pane to mark it.
+export let selectedIcon = DEFAULT_ICON
 
 type Placement = 'left' | 'center' | 'right'
 const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const
@@ -160,7 +162,8 @@ async function setProperty($: EngineInterface, name: string, type: 'b' | 's', va
 export function registerBand(on: On, options: PluginOptions): void {
   const placement = (['left', 'center', 'right'].includes(String(options.placement)) ? options.placement : 'right') as Placement
   const buttonsLeft = options.buttons !== 'right'
-  const icon = ICONS[String(options.icon)] ?? ICONS[DEFAULT_ICON]
+  selectedIcon = String(options.icon) in ICONS ? String(options.icon) : DEFAULT_ICON
+  const icon = ICONS[selectedIcon]
   const width = Math.max(20, Number(options.width) || 50)
   watching = false
   if (ticker !== undefined) clearInterval(ticker)
