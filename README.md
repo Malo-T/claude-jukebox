@@ -105,6 +105,24 @@ The plugin also draws the current track in the band above the prompt, with
 ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS signals, so it redraws
 as soon as the track or a mode changes. `/config` sets where the player sits
 (left, center, right), which side of the title the buttons go and its width.
-An animated equalizer icon precedes the title while a track plays; the `icon`
-option picks one of four braille styles, or none, and `/zik icons` opens a pane that shows them
-all moving. Deezer ignores the repeat button on a Flow or a mix.
+Deezer ignores the repeat button on a Flow or a mix.
+
+### Playing icon
+
+While a track plays, a small animated icon precedes the title, drawn with
+braille dots so it stays narrow. It freezes in a low pose on pause. The `icon`
+option of `/config` picks the style:
+
+| Value              | Look                                              | Width   |
+|--------------------|---------------------------------------------------|---------|
+| `braille` (default) | three equalizer bars, `⣾⡀ ⣦⡄ ⣆⡆`                  | 2 cells |
+| `mirror`           | bars growing from a middle line, `⢾⠰ ⠶⠶ ⡇⠶`       | 2 cells |
+| `scroll`           | a history of amplitudes sliding left, `⣶⣆ ⣶⣠ ⣆⣴`  | 2 cells |
+| `wave`             | a one-dot wave of random half-waves, `⠤⠊ ⠔⠑ ⠊⢂`  | 2 cells |
+| `none`             | no icon, and no timer redrawing the band          | none    |
+
+`/zik icons` opens a pane that shows every style moving next to a sample band,
+with the current one marked. It animates while the pane stays open, and it
+shrinks its spacing when the terminal is short. Adding a style means adding an
+entry to `ICONS` in `claude-plugin/hooks/band.tsx` and its name to the options
+of `icon` in `claude-plugin/.claude-plugin/plugin.json`.
