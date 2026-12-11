@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-# Runs the patched official Deezer app (deezer-linux fork) from its source tree.
-# --no-sandbox: Ubuntu blocks Chromium's unprivileged sandbox unless chrome-sandbox is setuid root.
-# --disable-animations, --log-level=warn: fork flags that lighten the renderer and the logs.
-# Calls the electron binary, not node_modules/.bin/electron: that wrapper needs node, absent from the desktop session PATH.
-set -eu
-app=$(cd "$(dirname "$(readlink -f "$0")")/../deezer-linux/app" && pwd)
-exec "$app/node_modules/electron/dist/electron" --no-sandbox "$app" --disable-animations --log-level=warn "$@"

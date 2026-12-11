@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP server exposing the Deezer player to Claude Code over stdio.
+// MCP server exposing the local music player to Claude Code over stdio.
 import { createRequire } from 'node:module';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -8,7 +8,7 @@ import { z } from 'zod';
 const require = createRequire(import.meta.url);
 const player = require('../lib/player.js');
 
-const server = new McpServer({ name: 'deezer', version: '0.1.0' });
+const server = new McpServer({ name: 'jukebox', version: '0.1.0' });
 
 const text = value => ({ content: [{ type: 'text', text: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }] });
 
@@ -24,10 +24,10 @@ function tool(name, description, inputSchema, run) {
 
 const settle = ms => new Promise(r => setTimeout(r, ms));
 
-tool('deezer_status', 'Current Deezer track, artist, album, play state, position, volume, shuffle and repeat.', {},
+tool('status', 'Current track, artist, album, play state, position, volume, shuffle and repeat, and which player app is driven (deezer-desktop, deezer-tui).', {},
     () => player.status());
 
-tool('deezer_playback', 'Control playback: toggle play/pause, play, pause, next or previous track. Returns the resulting status.',
+tool('playback', 'Control playback: toggle play/pause, play, pause, next or previous track. Returns the resulting status.',
     { action: z.enum(['toggle', 'play', 'pause', 'next', 'prev']) },
     async ({ action }) => {
         await player.control(action);
@@ -35,15 +35,15 @@ tool('deezer_playback', 'Control playback: toggle play/pause, play, pause, next 
         return player.status();
     });
 
-tool('deezer_set_volume', 'Set the Deezer player volume, 0 to 100.',
+tool('set_volume', 'Set the player volume, 0 to 100.',
     { volume: z.number().min(0).max(100) },
     async ({ volume }) => { await player.setVolume(volume); return `volume ${volume}%`; });
 
-tool('deezer_shuffle', 'Turn shuffle on or off, or toggle it when "on" is omitted.',
+tool('shuffle', 'Turn shuffle on or off, or toggle it when "on" is omitted.',
     { on: z.boolean().optional() },
     async ({ on }) => `shuffle ${(await player.setShuffle(on)) ? 'on' : 'off'}`);
 
-tool('deezer_search', 'Search the Deezer catalogue. Returns ids to pass to deezer_play.',
+tool('search', 'Search the catalogue of the current player\'s service (Deezer when none runs). Returns ids to pass to play.',
     {
         query: z.string().min(1),
         type: z.enum(['track', 'album', 'artist', 'playlist']).default('track'),
@@ -51,14 +51,14 @@ tool('deezer_search', 'Search the Deezer catalogue. Returns ids to pass to deeze
     },
     args => player.search(args));
 
-tool('deezer_my_playlists', "List the user's own Deezer playlists with their ids.", {},
+tool('my_playlists', "List the user's own playlists on the current player's service, with their ids.", {},
     () => player.myPlaylists());
 
-tool('deezer_play',
-    'Play a Deezer item by id, replacing the current queue. For an artist, radio=true (default) plays a mix inspired by them, radio=false their top tracks.',
+tool('play',
+    'Play an item by id from search or my_playlists, replacing the current queue. For an artist, radio=true (default) plays a mix inspired by them, radio=false their top tracks.',
     {
         type: z.enum(['track', 'album', 'playlist', 'artist']),
-        id: z.string().regex(/^\d+$/),
+        id: z.string().min(1),
         radio: z.boolean().optional(),
     },
     async args => {

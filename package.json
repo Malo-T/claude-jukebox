@@ -1,11 +1,11 @@
 {
-    "name": "claude-deezer",
+    "name": "jukebox",
     "version": "0.1.0",
     "private": true,
-    "description": "Control a local Deezer player from Claude Code: MCP server, CLI and status line",
+    "description": "Drive a local music player from Claude Code: MCP server, CLI and player band",
     "license": "Apache-2.0",
     "bin": {
-        "dz": "bin/dz"
+        "zik": "bin/zik"
     },
     "dependencies": {
         "@modelcontextprotocol/sdk": "^1.32.2",
