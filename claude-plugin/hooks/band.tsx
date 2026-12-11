@@ -56,14 +56,13 @@ const mirror: IconFrame = (step, playing) =>
     return level === 1 ? [[k, 1], [k, 2]] : [[k, 0], [k, 1], [k, 2], [k, 3]]
   })
 
-// An amplitude history sliding to the left, one new bar per step. Every SCROLL_CYCLE steps a gap of
-// SCROLL_REST bars goes through, narrower than the icon's six bars, so it is never entirely empty.
+// An amplitude history sliding to the left, one new bar per step. Every SCROLL_CYCLE steps a gap
+// goes through, one bar narrower than the icon so it is never entirely empty.
 const SCROLL_CYCLE = 30
-const SCROLL_REST = 4
-const amplitude = (t: number): number =>
-  t % SCROLL_CYCLE >= SCROLL_CYCLE - SCROLL_REST ? 0 : 1 + Math.round(wave(t * 1.7, 0) * 3)
-const scroll: IconFrame = (step, playing) =>
-  cells(3, (i, k) => bar(k, playing ? amplitude(step + i * 2 + k) : 1))
+const amplitude = (t: number, gap: number): number =>
+  t % SCROLL_CYCLE >= SCROLL_CYCLE - gap ? 0 : 1 + Math.round(wave(t * 1.7, 0) * 3)
+const scroll = (cellCount: number): IconFrame => (step, playing) =>
+  cells(cellCount, (i, k) => bar(k, playing ? amplitude(step + i * 2 + k, cellCount * 2 - 1) : 1))
 
 // Pseudo-random 0..1 of an integer: a pure function, so a redraw of the same step looks the same.
 const noise = (n: number): number => {
@@ -111,7 +110,9 @@ const spinner: IconFrame = (step, playing) => {
 export const ICONS: Record<string, IconFrame> = {
   braille: bars(3),
   mirror,
-  scroll,
+  scroll: scroll(3),
+  'scroll-2': scroll(2),
+  'scroll-1': scroll(1),
   wave: line,
   spinner,
 }

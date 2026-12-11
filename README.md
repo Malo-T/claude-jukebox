@@ -106,5 +106,5 @@ The plugin also draws the current track in the band above the prompt, with
 as soon as the track or a mode changes. `/config` sets where the player sits
 (left, center, right), which side of the title the buttons go and its width.
 An animated equalizer icon precedes the title while a track plays; the `icon`
-option picks one of five braille styles, and `/zik icons` opens a pane that shows them
+option picks one of seven braille styles, and `/zik icons` opens a pane that shows them
 all moving. Deezer ignores the repeat button on a Flow or a mix.
