@@ -6,7 +6,7 @@ import type { Loop, NowPlaying } from '../types'
 const now = atom({ plugin: 'deezer', key: 'now' } as const, null)
 
 // The Deezer players, in the order the band prefers them when both run and neither plays.
-// Keep in step with the bus of each module under lib/players/.
+// Keep in step with the players of each service under lib/services/.
 const BUSES = ['org.mpris.MediaPlayer2.deezer', 'org.mpris.MediaPlayer2.deezer_tui']
 const OBJECT = '/org/mpris/MediaPlayer2'
 const PLAYER = 'org.mpris.MediaPlayer2.Player'
