@@ -99,11 +99,12 @@ const waveRow = (u: number): number => {
 const line = (cellCount: number): IconFrame => (step, playing) =>
   cells(cellCount, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
 
-// Three dots turning around the cell, clockwise.
-const RING: Dot[] = [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3], [1, 2], [1, 1], [1, 0]]
+// Three dots turning clockwise around a rectangle 3 dots wide and 4 high, over two cells.
+const RING: Dot[] = [[0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3], [1, 3], [0, 3], [0, 2], [0, 1]]
 const spinner: IconFrame = (step, playing) => {
-  const at = playing ? (8 - (step % 8)) % 8 : 0
-  return cell([RING[at], RING[(at + 1) % 8], RING[(at + 2) % 8]])
+  const at = playing ? step % RING.length : 0
+  const lit = [0, 1, 2].map(back => RING[(at - back + RING.length) % RING.length])
+  return cells(2, (i, k) => lit.filter(([x]) => x === i * 2 + k).map(([, y]): Dot => [k, y]))
 }
 
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
