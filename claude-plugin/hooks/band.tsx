@@ -110,11 +110,8 @@ const spinner: IconFrame = (step, playing) => {
 export const ICONS: Record<string, IconFrame> = {
   braille: bars(3),
   mirror,
-  scroll: scroll(3),
-  'scroll-2': scroll(2),
-  wave: line(3),
-  'wave-2': line(2),
-  'wave-1': line(1),
+  scroll: scroll(2),
+  wave: line(2),
   spinner,
 }
 export const DEFAULT_ICON = 'braille'
