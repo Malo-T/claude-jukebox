@@ -31,3 +31,17 @@ test('seekTarget skips the first seconds and the very end', () => {
     assert.equal(resume.seekTarget({ position: 318, duration: 320 }), 0);
     assert.equal(resume.seekTarget({ position: 95 }), 95);
 });
+
+const seek = require('../lib/seek');
+
+test('seek parses seconds, times and shifts, and stays inside the track', () => {
+    assert.equal(seek.parse('90', 10, 200), 90);
+    assert.equal(seek.parse('1:30', 10, 200), 90);
+    assert.equal(seek.parse('1:02:03', 0, 9999), 3723);
+    assert.equal(seek.parse('+10', 50, 200), 60);
+    assert.equal(seek.parse('-10', 5, 200), 0);
+    assert.equal(seek.parse('500', 10, 200), 200);
+    assert.equal(seek.parse('30', 10, 0), 30);
+    assert.throws(() => seek.parse('soon', 0, 200), /position must be/);
+    assert.throws(() => seek.parse(undefined, 0, 200), /position must be/);
+});

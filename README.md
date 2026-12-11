@@ -160,8 +160,11 @@ launches it without a terminal, and `deezer-tui` opens its interface only when y
 | From       | Example                                                    |
 |------------|------------------------------------------------------------|
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"   |
-| `/zik`     | `/zik next`, `/zik vol 40`, `/zik search -t album discovery` |
+| `/zik`     | `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery` |
 | Shell      | `zik status`, `zik play-id artist 27 --top`                |
+
+`seek` takes seconds (`90`), a time (`1:30`) or a shift from the current position (`+10`, `-10`), and stays inside the
+track.
 
 MCP tools: `status`, `playback`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.

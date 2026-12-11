@@ -8,6 +8,7 @@ const USAGE = `usage: zik <command>
   status [--short|--json]     current track
   toggle | play | pause       playback (play resumes the last track when nothing is loaded)
   next | prev                 skip
+  seek <90|1:30|+10|-10>      move in the current track: seconds, a time, or a shift
   vol [0-100]                 show or set the volume
   shuffle [on|off]            toggle or set shuffle
   search [-t track|album|artist|playlist] <query>
@@ -72,6 +73,11 @@ async function main(argv) {
             await player.control(cmd);
             await settle(800);
             return console.log(statusLine(await player.status()) || 'Nothing loaded: pick something with `zik playlists`, `zik search` or `zik play-id`.');
+        case 'seek': {
+            const target = await player.seek(rest[0]);
+            await settle(300);
+            return console.log(`at ${fmtTime(target)}`);
+        }
         case 'quit':
             return console.log(`closed ${await player.quit()}`);
         case 'start': {

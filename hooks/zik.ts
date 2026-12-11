@@ -10,7 +10,7 @@ export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, shuffle, playlists, search Q, play-id TYPE ID, start, quit, login (guided)',
+      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, start, quit, login (guided)',
   })
 }
 
