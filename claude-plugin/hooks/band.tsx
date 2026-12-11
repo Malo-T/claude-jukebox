@@ -99,36 +99,16 @@ const waveRow = (u: number): number => {
 const line = (cellCount: number): IconFrame => (step, playing) =>
   cells(cellCount, (i, k) => [[k, playing ? waveRow(step + i * 2 + k) : 3]])
 
-// Three dots turning clockwise around a rectangle `width` dots wide and 4 high.
-const ringOf = (width: number): Dot[] => {
-  const across = Array.from({ length: width }, (_, x) => x)
-  return [
-    ...across.map((x): Dot => [x, 0]),
-    [width - 1, 1], [width - 1, 2],
-    ...across.reverse().map((x): Dot => [x, 3]),
-    [0, 2], [0, 1],
-  ]
-}
-const spinner = (width: number): IconFrame => {
-  const ring = ringOf(width)
-  return (step, playing) => {
-    const at = playing ? step % ring.length : 0
-    const lit = [0, 1, 2].map(back => ring[(at - back + ring.length) % ring.length])
-    return cells(Math.ceil(width / 2), (i, k) => lit.filter(([x]) => x === i * 2 + k).map(([, y]): Dot => [k, y]))
-  }
-}
-
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
 export const ICONS: Record<string, IconFrame> = {
   braille: bars(3),
   mirror,
   scroll: scroll(2),
   wave: line(2),
-  'spinner-2': spinner(2),
-  'spinner-3': spinner(3),
-  'spinner-4': spinner(4),
+  none: () => '',
 }
 export const DEFAULT_ICON = 'braille'
+export const NO_ICON = 'none'
 // Style picked in the plugin config, read by the icons pane to mark it.
 export let selectedIcon = DEFAULT_ICON
 
@@ -191,7 +171,7 @@ function refresh($: EngineInterface): void {
   queue = queue.then(async () => {
     const next = await readPlayers($)
     await update($, now, () => next)
-    syncTicker($, next?.isPlaying === true)
+    syncTicker($, next?.isPlaying === true && selectedIcon !== NO_ICON)
   }).catch(() => undefined)
 }
 
@@ -261,6 +241,7 @@ export function registerBand(on: On, options: PluginOptions): void {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const columns = Math.min(width, e.props.bodyColumns)
+    const glyph = icon(step, track.isPlaying)
     const label = track.artist ? `${track.title} — ${track.artist}` : track.title
 
     const buttons = (
@@ -276,7 +257,7 @@ export function registerBand(on: On, options: PluginOptions): void {
     const title = (
       <Box key="title" flexShrink={0} width={columns - BUTTONS_COLUMNS - 1}>
         <Text dimColor={!track.isPlaying} wrap="truncate-end">
-          {icon(step, track.isPlaying)} {label}
+          {glyph}{glyph && ' '}{label}
         </Text>
       </Box>
     )

@@ -51,7 +51,8 @@ export function registerIconsPane(on: On): void {
       <Box flexDirection="column">
         {styles.map(([name, frame]) => {
           const label = name + (name === selectedIcon ? ' (current)' : '')
-          const band = <Text>{BUTTONS} {frame(step, true)} {SAMPLE}</Text>
+          const glyph = frame(step, true)
+          const band = <Text>{BUTTONS} {glyph}{glyph && ' '}{SAMPLE}</Text>
           return perStyle === 3 ? (
             <Box key={name} flexDirection="column" marginBottom={1}>
               <Text dimColor>{label}</Text>
