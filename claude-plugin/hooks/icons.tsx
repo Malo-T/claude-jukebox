@@ -5,6 +5,8 @@ import { EQ_TICK_MS, ICONS, selectedIcon } from './band'
 
 const PANE = 'icons'
 const PREVIEW_MS = 60_000
+// Same label shape as the band: title, dash, artist.
+const SAMPLE = 'Get Lucky — Daft Punk'
 
 const preview = atom({ plugin: 'jukebox', key: 'preview' } as const, 0)
 
@@ -40,9 +42,12 @@ export function registerIconsPane(on: On): void {
     return (
       <Box flexDirection="column">
         {Object.entries(ICONS).map(([name, frame]) => (
-          <Box key={name} gap={2}>
-            <Box width={4} flexShrink={0}><Text>{frame(step, true)}</Text></Box>
-            <Text dimColor={name !== selectedIcon}>{name}{name === selectedIcon ? ' (current)' : ''}</Text>
+          <Box key={name} flexDirection="column" marginBottom={1}>
+            <Text dimColor>{name}{name === selectedIcon ? ' (current)' : ''}</Text>
+            <Box gap={1}>
+              <Text> ⏮︎  ⏸︎  ⏭︎  ⤮  ⟳ </Text>
+              <Text>{frame(step, true)} {SAMPLE}</Text>
+            </Box>
           </Box>
         ))}
         <Text dimColor>Pick one with the "Playing icon" option of the jukebox plugin config.</Text>
