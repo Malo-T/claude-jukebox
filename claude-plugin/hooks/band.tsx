@@ -24,6 +24,7 @@ const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as c
 // Module state: a reload drops it, and the next turn starts the watcher again.
 let watching = false
 let queue: Promise<void> = Promise.resolve()
+let lastRefresh = 0
 
 async function getProperty($: EngineInterface, name: string): Promise<any> {
   const { exitCode, stdout } = await $.process.run(
@@ -54,6 +55,7 @@ async function readPlayer($: EngineInterface): Promise<NowPlaying | null> {
 
 // Serialised so that a burst of signals lands in order, the last read winning.
 function refresh($: EngineInterface): void {
+  lastRefresh = Date.now()
   queue = queue.then(async () => {
     const next = await readPlayer($).catch(() => null)
     await update($, now, () => next)
@@ -98,9 +100,19 @@ export function registerBand(on: On, options: PluginOptions): void {
     return next(e)
   })
 
+  // /clear raises no session.start and may empty the atom: re-read while the band is empty, at most every 2 s.
+  const EMPTY_RETRY_MS = 2000
+
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const track = await read($, now)
-    if (track === null || e.props.hasSurvey) return next(e)
+    if (track === null) {
+      if (Date.now() - lastRefresh > EMPTY_RETRY_MS) {
+        watch($)
+        refresh($)
+      }
+      return next(e)
+    }
+    if (e.props.hasSurvey) return next(e)
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const columns = Math.min(width, e.props.bodyColumns)
