@@ -48,7 +48,7 @@ const bars = (barCount: number): IconFrame => (step, playing) =>
 // Bars grow from the middle line in both directions: nothing, the middle line, then full height.
 // A rest of REST_STEPS empties every cell once per MIRROR_CYCLE, so the loop has a blank phase.
 const MIRROR_CYCLE = 24
-const REST_STEPS = 3
+const REST_STEPS = 1
 const mirror: IconFrame = (step, playing) =>
   cells(2, (i, k) => {
     const level = !playing ? 1 : step % MIRROR_CYCLE >= MIRROR_CYCLE - REST_STEPS ? 0 : Math.round(wave(step, i * 2 + k) * 2)
@@ -57,9 +57,9 @@ const mirror: IconFrame = (step, playing) =>
   })
 
 // An amplitude history sliding to the left, one new bar per step; every SCROLL_CYCLE steps
-// a silence of SCROLL_REST bars goes through, wider than the icon, so it empties for a moment.
+// a silence as wide as the icon goes through, so it empties for one step.
 const SCROLL_CYCLE = 30
-const SCROLL_REST = 8
+const SCROLL_REST = 6
 const amplitude = (t: number): number =>
   t % SCROLL_CYCLE >= SCROLL_CYCLE - SCROLL_REST ? 0 : Math.round(wave(t * 1.7, 0) * 4)
 const scroll: IconFrame = (step, playing) =>
@@ -79,8 +79,6 @@ const spinner: IconFrame = (step, playing) => {
 // Icon styles of the `icon` option; keep in step with its options in plugin.json.
 export const ICONS: Record<string, IconFrame> = {
   braille: bars(3),
-  'braille-4': bars(4),
-  'braille-2': bars(2),
   mirror,
   scroll,
   wave: line,
