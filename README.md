@@ -44,8 +44,8 @@ zik start [deezer-desktop|deezer-tui]     # launch a player
 `zik login [player]` signs a player in with your Deezer token (the `arl` cookie, a full-access
 credential: keep it out of logs, commits and chats). The token comes from the clipboard
 (`--clipboard`), a pipe, or a hidden prompt, never from the command line. `--open` opens the
-login page, waits for you to copy the "Ouvrir Deezer" link, and takes the token from the clipboard
-(needs `wl-paste`, `xclip` or `xsel`). `deezer-tui` gets it through its socket and saves it itself;
+login page; once you have copied the "Ouvrir Deezer" link, press Enter (in a terminal) or run
+`zik login <player> --clipboard`, which reads the clipboard once (needs `wl-paste`, `xclip` or `xsel`). `deezer-tui` gets it through its socket and saves it itself;
 `deezer-desktop` gets it as a `deezer://autolog/<token>` link. `--profile <id|name>` picks a
 Deezer Family profile. To open the page in another browser than the system default, set
 `{ "browser": "google-chrome" }` (or `["google-chrome", "--profile-directory=Profile 1"]`) in the config file below.
