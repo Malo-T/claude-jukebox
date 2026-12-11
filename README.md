@@ -1,82 +1,60 @@
-# claude-deezer
+# jukebox
 
-Drive a Deezer player from Claude Code: the desktop app, or
-[deezer-tui](https://github.com/Tatayoyoh/deezer-tui) in a terminal. Playback
-goes through MPRIS, the D-Bus interface GNOME already uses for media keys.
+Drive a local music player from Claude Code. Playback goes through MPRIS, the
+D-Bus interface GNOME already uses for media keys, so one code path covers
+every app. Search, playing an item by id and listing playlists differ per
+streaming service and per app, and live under `lib/services/`.
+
+Supported today: Deezer, through the desktop app or
+[deezer-tui](https://github.com/Tatayoyoh/deezer-tui).
 
 ## Layout
 
-The code splits into what works with any player and what each app needs.
+| Path                         | Scope                                                       |
+|------------------------------|-------------------------------------------------------------|
+| `lib/mpris.js`               | any MPRIS player: status, play/pause, skip, volume, shuffle |
+| `lib/player.js`              | picks the player and exposes one API to `zik` and the MCP server |
+| `lib/services/index.js`      | the list of services                                        |
+| `lib/services/<service>/`    | a service: its catalogue search, its id format, the apps that play it |
+| `bin/zik`                    | a CLI on top of `lib/player.js`, linked into `~/.local/bin` |
+| `mcp/server.mjs`             | the MCP tools the model calls                               |
+| `claude-plugin/`             | the plugin: MCP server, `/zik` command, player band         |
 
-| Path                            | Scope                                                     |
-|---------------------------------|-----------------------------------------------------------|
-| `lib/mpris.js`                  | any MPRIS player: status, play/pause, skip, volume, shuffle |
-| `lib/catalog.js`                | Deezer's public search API, no login                      |
-| `lib/players/deezer-desktop.js` | plays an item with `OpenUri`, lists playlists over MPRIS  |
-| `lib/players/deezer-tui.js`     | plays an item and lists playlists over the daemon socket  |
-| `lib/player.js`                 | picks the player and exposes one API to `dz` and the MCP server |
-| `bin/dz`                        | a CLI on top of `lib/player.js`, linked into `~/.local/bin` |
-| `claude-plugin/`                | MCP tools the model calls ("mets l'album Discovery de Daft Punk"), a `/dz` command that answers without a model turn, the player band |
-
-`lib/player.js` drives the player named by `DZ_PLAYER` (`deezer-desktop` or
+`lib/player.js` drives the app named by `JUKEBOX_PLAYER` (`deezer-desktop`,
 `deezer-tui`). Without it, it drives the one running, and the one playing when
-both run. The band above the prompt applies the same rule on its own and sends
-its buttons to the player it shows. A new app needs a module under
-`lib/players/` with `bus`, `play` and `myPlaylists`, plus its bus name in
-`BUSES` in `claude-plugin/hooks/band.tsx`.
+several run. Search and id checks go to the service of that app; with no app
+running, search uses the first service.
+
+A new service is a directory under `lib/services/` exporting `id`, `name`,
+`search`, `isId` and `players`. Each player exports `id`, `bus`, `start`,
+`play`, `myPlaylists` and `link`. Add the service to `lib/services/index.js`
+and the players' bus names to `BUSES` in `claude-plugin/hooks/band.tsx`.
 
 ## Install
 
 ```sh
 npm install                               # MCP SDK, dbus-next
-claude plugin marketplace add ~/workspace/perso/claude-deezer
-claude plugin install deezer@claude-deezer --scope user
+ln -s "$PWD/bin/zik" ~/.local/bin/zik
+claude plugin marketplace add ~/workspace/perso/jukebox
+claude plugin install jukebox@jukebox --scope user
 ```
 
-Then set up one of the two players below, or both.
+Then set up at least one player below.
 
-## Deezer desktop
+## Deezer
 
-`deezer-linux/` is a clone of the fork
-  [Malo-T/deezer-linux](https://github.com/Malo-T/deezer-linux) (branch
-  `feat/mpris-open-uri`), ignored by this repository. Upstream
-  [aunetx/deezer-linux](https://github.com/aunetx/deezer-linux) repackages the
-  official Windows app for Linux and already exposes playback over MPRIS. The
-  fork adds two patches:
-  - `20-mpris-open-uri.patch`: `OpenUri` plays a deezer.com track, album,
-    playlist or artist link;
-  - `21-mpris-playlists.patch`: the MPRIS `Playlists` interface lists the
-    user's playlists and plays one.
+Search uses Deezer's public API, with no login.
 
-### Why not deezer-lite-player
+### Desktop app
 
-The `deezer-lite-player` snap wraps the website in Electron. Its media keys
-called `window.dzPlayerControl.next()`, which the page never defines, and it
-disabled Chromium's `HardwareMediaKeyHandling`, so no MPRIS player showed up.
-deezer-linux is the official app, with offline downloads, and has 2 active
-maintainers.
+The app comes from [Malo-T/deezer-linux](https://github.com/Malo-T/deezer-linux),
+a fork of [aunetx/deezer-linux](https://github.com/aunetx/deezer-linux) kept in
+its own repository at `~/workspace/perso/deezer-linux`. Its README covers the
+build and the `deezer-native` launcher. jukebox relies on two of its MPRIS
+patches: `OpenUri` plays a deezer.com link, and the `Playlists` interface lists
+the user's playlists.
 
-### Setup
-
-```sh
-brew install sevenzip                     # 7z, to unpack the Windows installer
-cd deezer-linux && make patch-new         # downloads, patches, installs into app/
-bin/deezer-native                         # or "Deezer (fork deezer-linux)" in the app grid
-```
-
-`packaging/dev.aunetx.deezer.desktop` registers the app as the `deezer://`
-handler, which the login flow needs: copy it into
-`~/.local/share/applications/` and run
-`xdg-mime default dev.aunetx.deezer.desktop x-scheme-handler/deezer`. The file
-name matches the app's `desktopName`, so the dock groups its window under the
-launcher instead of showing a second icon. If
-the browser does not hand the link over, copy the "Ouvrir Deezer" link and run
-`bin/deezer-native "$(wl-paste)"`.
-
-The app runs with `--no-sandbox`: Ubuntu blocks Chromium's unprivileged
-sandbox unless `chrome-sandbox` is setuid root.
-
-## deezer-tui
+### deezer-tui
 
 [Tatayoyoh/deezer-tui](https://github.com/Tatayoyoh/deezer-tui) is a Rust
 client with a background daemon, released about once a month. Install it from
@@ -85,7 +63,7 @@ the window closes.
 
 Its MPRIS server, `org.mpris.MediaPlayer2.deezer_tui`, handles play/pause,
 skip, volume, shuffle and repeat. Its `OpenUri` does nothing and it has no
-`Playlists` interface, so `lib/players/deezer-tui.js` sends those requests as
+`Playlists` interface, so `lib/services/deezer/tui.js` sends those requests as
 JSON lines to the daemon socket, `~/.config/deezer-tui/daemon.sock`
 (`DEEZER_TUI_SOCKET` overrides it). A few things behave differently from the
 desktop app:
@@ -102,12 +80,11 @@ desktop app:
 | From       | Example                                                    |
 |------------|------------------------------------------------------------|
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"   |
-| `/dz`      | `/dz next`, `/dz vol 40`, `/dz search -t album discovery`  |
-| Shell      | `dz status`, `dz play-id artist 27 --top`                  |
-| Any MPRIS  | `gdbus call ... Player.OpenUri https://www.deezer.com/album/302127` (desktop app) |
+| `/zik`     | `/zik next`, `/zik vol 40`, `/zik search -t album discovery` |
+| Shell      | `zik status`, `zik play-id artist 27 --top`                |
 
-MCP tools: `deezer_status`, `deezer_playback`, `deezer_set_volume`,
-`deezer_shuffle`, `deezer_search`, `deezer_my_playlists`, `deezer_play`.
+MCP tools: `status`, `playback`, `set_volume`, `shuffle`, `search`,
+`my_playlists`, `play`.
 
 The plugin also draws the current track in the band above the prompt, with
 ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS signals, so it redraws
