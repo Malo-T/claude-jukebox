@@ -180,6 +180,10 @@ track.
 MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.
 
+With no player running, `play` (`/zik play`, or the `playback` tool) launches the default one first: the player chosen with
+`zik player use`, else deezer-tui. A player jukebox does not register needs `launchers.<id>` in the
+[config file](#per-machine-file). The other actions never start a player.
+
 `play` (and the play/pause toggle) resumes where you stopped when the player starts with nothing loaded: it replays
 the last track and seeks back to its position. jukebox notes the track every time it reads the status, which
 `zik pause`, `zik player quit`, `/zik status` and the MCP tools all do, in `~/.local/state/jukebox/last.json`
@@ -210,7 +214,7 @@ plays, else the first with a track.
 
 Commands about the player take the `player` prefix, the ones about the band do not. Before 0.10, `zik start`, `zik quit`
 and `zik show` (which brought the player's window up) stood alone: they are now `zik player start`, `zik player quit`
-and `zik player show`, and `zik show` shows the band.
+and `zik player show`, and `zik show` shows the band. A mistyped command answers with the closest ones.
 
 The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik player use`, `/zik hide` and
 `/zik show` redraw the band at once; from a shell it follows at your next prompt.

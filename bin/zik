@@ -29,8 +29,24 @@ const USAGE = `usage: zik <command>
 
 JUKEBOX_PLAYER=deezer-desktop|deezer-tui|<any MPRIS bus name> picks the player; by default the running one.`;
 
-// Commands that stood alone before the `player` prefix: said so rather than answered with the usage.
-const MOVED = ['start', 'quit', 'use', 'players'];
+const COMMANDS = [
+    'status', 'toggle', 'play', 'pause', 'next', 'prev', 'seek', 'vol', 'shuffle', 'search', 'playlists', 'play-id',
+    'hide', 'show', 'login', 'tray', 'doctor',
+    'player show', 'player use', 'player list', 'player start', 'player quit',
+];
+
+const distance = (a, b) => {
+    let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+        const next = [i];
+        for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        row = next;
+    }
+    return row[b.length];
+};
+
+// The commands a mistyped one may stand for: the same last word (`start` for `player start`), or a typo away.
+const suggest = typed => COMMANDS.filter(c => c.split(' ').pop() === typed || distance(c, typed) <= 2);
 
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const settle = ms => new Promise(r => setTimeout(r, ms));
@@ -67,8 +83,6 @@ async function main(argv) {
         const sub = rest.shift();
         if (!['show', 'use', 'list', 'start', 'quit'].includes(sub)) throw new Error(`player takes show, use, list, start or quit, not ${sub ?? 'nothing'}`);
         cmd = `player ${sub}`;
-    } else if (MOVED.includes(cmd)) {
-        throw new Error(`zik ${cmd} is now zik player ${cmd === 'players' ? 'list' : cmd}`);
     }
     // MPRIS and the session bus exist on Linux only: fail with a clear message, not a D-Bus stack trace.
     if (process.platform !== 'linux') {
@@ -98,15 +112,9 @@ async function main(argv) {
         case 'player quit':
             return console.log(`closed ${await player.quit()}`);
         case 'player start': {
-            const p = rest[0] ? player.PLAYERS.find(p => p.id === rest[0]) : player.PLAYERS.find(p => p.id === 'deezer-tui') || player.PLAYERS[0];
+            const p = rest[0] ? player.PLAYERS.find(p => p.id === rest[0]) : player.defaultPlayer();
             if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
-            const command = config.launcher(p);
-            const file = config.resolveCommand(command);
-            if (!file) throw new Error(`\`${command}\` not found: install ${p.install || p.id} or set launchers.${p.id} in ${config.file()}`);
-            spawn(file, rest.slice(1), { detached: true, stdio: 'ignore' }).unref();
-            // The daemon has no tray icon of its own: a detached `zik tray` follows it (a second one exits at once).
-            if (p.id === 'deezer-tui') spawn(process.execPath, [__filename, 'tray'], { detached: true, stdio: 'ignore' }).unref();
-            return console.log(`started ${file}`);
+            return console.log(`started ${player.launch(p, rest.slice(1))}`);
         }
         case 'login':
             return require(path.join(__dirname, '..', 'lib', 'login.js')).run(rest);
@@ -179,9 +187,14 @@ async function main(argv) {
             await player.play({ type: rest[0], id: rest[1], radio: !rest.includes('--top') });
             await settle(2500);
             return console.log(statusLine(await player.status()));
-        default:
-            console.error(USAGE);
+        default: {
+            if (cmd === undefined) console.error(USAGE);
+            else {
+                const hint = suggest(cmd).map(c => `zik ${c}`);
+                console.error(`zik: unknown command ${cmd}${hint.length ? `. Did you mean ${hint.join(' or ')}?` : '. Run zik alone for the list.'}`);
+            }
             process.exitCode = 2;
+        }
     }
 }
 
