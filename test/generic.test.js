@@ -74,3 +74,11 @@ test('playlists and play by id need a supported player', async () => {
     await assert.rejects(player.myPlaylists(), /needs a supported player/);
     await assert.rejects(player.play({ type: 'track', id: '1' }), /needs a supported player/);
 });
+
+test('an untagged local file is titled by its file name', () => {
+    const { titleOf } = real;
+    assert.equal(titleOf({ 'xesam:title': 'One More Time' }), 'One More Time');
+    assert.equal(titleOf({ 'xesam:url': 'file:///home/m/Music/Nuit%20blanche.flac' }), 'Nuit blanche');
+    assert.equal(titleOf({ 'xesam:url': 'https://example.com/stream' }), null);
+    assert.equal(titleOf({}), null);
+});
