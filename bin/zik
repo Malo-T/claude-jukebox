@@ -15,12 +15,15 @@ const USAGE = `usage: zik <command>
   playlists                   your playlists on the current service
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
-  use [player|auto]           drive and show this player, or go back to the automatic choice (no argument: show it)
   hide | show                 hide or show the player band
-  players [--json]            the players found on the bus
-  raise                       bring the player window up
-  quit                        close the active player (the deezer-tui daemon stops too)
+  player <command>            the player itself:
+    show                      bring its window up
+    use [player|auto]         drive and show this player, or go back to the automatic choice (no argument: show it)
+    list [--json]             the players found on the bus
+    start [player] | quit     same as zik start and zik quit below
+                              (start, quit, use and players also work without "player")
   start [player]              launch a player (default: deezer-tui, as a background daemon)
+  quit                        close the active player (the deezer-tui daemon stops too)
   login [player] [--open] [--clipboard] [--profile <id|name>]
                               log a player in with a Deezer link or arl token
   tray                        tray icon while the deezer-tui daemon runs (stays in the foreground)
@@ -58,7 +61,12 @@ function searchRow(r) {
 }
 
 async function main(argv) {
-    const [cmd, ...rest] = argv;
+    let [cmd, ...rest] = argv;
+    if (cmd === 'player') {
+        const sub = rest.shift();
+        cmd = { show: 'raise', use: 'use', list: 'players', start: 'start', quit: 'quit' }[sub];
+        if (!cmd) throw new Error(`player takes show, use, list, start or quit, not ${sub ?? 'nothing'}`);
+    }
     // MPRIS and the session bus exist on Linux only: fail with a clear message, not a D-Bus stack trace.
     if (process.platform !== 'linux') {
         if (cmd === 'status' && rest.includes('--short')) return;

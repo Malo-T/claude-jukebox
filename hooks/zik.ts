@@ -11,7 +11,7 @@ export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, use PLAYER, hide, show, players, start, quit, login (guided)',
+      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, start, quit, login (guided)',
   })
 }
 
@@ -27,7 +27,7 @@ export function registerZik(on: On): void {
 
     const { exitCode, stdout, stderr } = await run(args.length ? args : ['status'])
     // These change what the band shows: redraw it now rather than at the next signal.
-    if (['use', 'hide', 'show'].includes(args[0] ?? '')) refresh($)
+    if (['use', 'hide', 'show'].includes(args[0] ?? '') || (args[0] === 'player' && args[1] === 'use')) refresh($)
     const out = (stdout + stderr).trim() || (exitCode === 0 ? 'ok' : `zik exited with ${exitCode}`)
     return { text: out, isTextDisplayOnly: true }
   })

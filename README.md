@@ -197,17 +197,21 @@ The band appears by itself when any MPRIS player has a track loaded, playing or 
 closes. Browsers are left out (see [Per-machine file](#per-machine-file)). With several players it shows the one that
 plays, else the first with a track.
 
-| Command          | Effect                                                                            |
-|------------------|-----------------------------------------------------------------------------------|
-| `zik use <player>` | the band and every command drive this player (an id such as `deezer-tui`, or a bus name such as `vlc`) while it runs |
-| `zik use auto`   | back to the automatic choice                                                      |
-| `zik use`        | shows the chosen player and the running ones                                      |
-| `zik hide`       | hides the band                                                                    |
-| `zik show`       | shows it again                                                                    |
-| `zik players`    | lists the players found on the bus                                                |
-| `zik raise`      | brings the player's window up (this was `zik show` before 0.10)                   |
+| Command                   | Effect                                                                            |
+|---------------------------|-----------------------------------------------------------------------------------|
+| `zik hide`                | hides the band                                                                    |
+| `zik show`                | shows it again                                                                    |
+| `zik player use <player>` | the band and every command drive this player (an id such as `deezer-tui`, or a bus name such as `vlc`) while it runs |
+| `zik player use auto`     | back to the automatic choice                                                      |
+| `zik player use`          | shows the chosen player and the running ones                                      |
+| `zik player list`         | lists the players found on the bus                                                |
+| `zik player show`         | brings the player's window up                                                     |
+| `zik player start`, `zik player quit` | launch a player, close the active one                                 |
 
-The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik use`, `/zik hide` and
+`zik start`, `zik quit`, `zik use` and `zik players` work without `player`. Before 0.10, `zik show` brought the
+player's window up: that is now `zik player show`.
+
+The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik player use`, `/zik hide` and
 `/zik show` redraw the band at once; from a shell it follows at your next prompt.
 
 ### Playing icon
