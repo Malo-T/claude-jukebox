@@ -25,7 +25,7 @@ Support comes in two levels:
 
 Generic control works with no setup. The service level depends on the streaming service and the app, and lives
 under `lib/services/`. Browsers are left out of the generic level by default, so a pause never lands on a YouTube tab;
-see [Per-machine file](#per-machine-file) to change that. The player band still shows the Deezer players only.
+see [Per-machine file](#per-machine-file) to change that. The player band shows any of them too, unless you set its `players` option to `supported`.
 
 ## Requirements
 
@@ -191,6 +191,25 @@ The plugin also draws the current track in the band above the prompt, with
 as soon as the track or a mode changes. Deezer ignores the repeat button on a
 Flow or a mix. [Configuration](#plugin-options) covers its placement, buttons and width.
 
+### Choosing the player, hiding the band
+
+The band appears by itself when any MPRIS player has a track loaded, playing or paused, and goes away when the player
+closes. Browsers are left out (see [Per-machine file](#per-machine-file)). With several players it shows the one that
+plays, else the first with a track.
+
+| Command          | Effect                                                                            |
+|------------------|-----------------------------------------------------------------------------------|
+| `zik use <player>` | the band and every command drive this player (an id such as `deezer-tui`, or a bus name such as `vlc`) while it runs |
+| `zik use auto`   | back to the automatic choice                                                      |
+| `zik use`        | shows the chosen player and the running ones                                      |
+| `zik hide`       | hides the band                                                                    |
+| `zik show`       | shows it again                                                                    |
+| `zik players`    | lists the players found on the bus                                                |
+| `zik raise`      | brings the player's window up (this was `zik show` before 0.10)                   |
+
+The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik use`, `/zik hide` and
+`/zik show` redraw the band at once; from a shell it follows at your next prompt.
+
 ### Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with
@@ -225,6 +244,7 @@ Open `/config` in Claude Code and pick `jukebox`:
 | `buttons`   | `left`, `right`                              | `left`  | side of the title for the buttons                   |
 | `width`     | number of columns                            | `50`    | fixed width, longer titles are cut; capped at the terminal's width |
 | `icon`      | `braille`, `mirror`, `scroll`, `wave`, `none` | `braille` | animated icon before the title, see [Playing icon](#playing-icon) |
+| `players`   | `all`, `supported`                           | `all`   | `all` shows any MPRIS player with a track loaded; `supported` only the Deezer players |
 
 ### Per-machine file
 

@@ -7,15 +7,12 @@ const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
 // Animation step of the equalizer icon, bumped by a timer that only runs while a track plays.
 const frame = atom({ plugin: 'jukebox', key: 'frame' } as const, 0)
 
-// The MPRIS players, in the order the band prefers them when several run and none plays.
-// Keep in step with the players of each service under lib/services/.
-const BUSES = ['org.mpris.MediaPlayer2.deezer_tui', 'org.mpris.MediaPlayer2.deezer']
 const OBJECT = '/org/mpris/MediaPlayer2'
 const PLAYER = 'org.mpris.MediaPlayer2.Player'
-// Track changes and play/pause come as PropertiesChanged; start and quit as NameOwnerChanged.
+// Track changes and play/pause come as PropertiesChanged; start and quit of any MPRIS player as NameOwnerChanged.
 const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
-  ...BUSES.map(bus => `type='signal',member='NameOwnerChanged',arg0='${bus}'`),
+  `type='signal',member='NameOwnerChanged',arg0namespace='org.mpris.MediaPlayer2'`,
 ]
 // Five one-cell glyphs padded to three cells each, for a wider click target.
 // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
@@ -120,6 +117,9 @@ let watching = false
 let queue: Promise<void> = Promise.resolve()
 let lastRefresh = 0
 let ticker: ReturnType<typeof setInterval> | undefined
+// The `players` option: 'supported' keeps the band to the players jukebox has a service for.
+let supportedOnly = false
+type Listing = { hidden: boolean; target: string | null; players: { id: string; bus: string; generic: boolean }[] }
 
 // One render per tick, so the timer stops as soon as nothing plays.
 function syncTicker($: EngineInterface, playing: boolean): void {
@@ -139,6 +139,26 @@ async function getProperty($: EngineInterface, bus: string, name: string): Promi
   return exitCode === 0 ? JSON.parse(stdout).data : undefined
 }
 
+// An untagged local file has no title: use its file name (same rule as lib/mpris.js).
+function fileTitle(url: unknown): string | undefined {
+  if (typeof url !== 'string' || !url.startsWith('file:')) return undefined
+  try {
+    return decodeURIComponent(url.split('/').pop() ?? '').replace(/\.[^./]+$/, '') || undefined
+  } catch {
+    return undefined
+  }
+}
+
+// The players to show, the one picked with `zik use` and whether the band is hidden, from the CLI so that
+// the browsers and the config's ignore/allow rules stay in one place (lib/generic.js).
+async function listPlayers($: EngineInterface): Promise<Listing | null> {
+  const { exitCode, stdout } = await $.process.run(
+    ['node', `${$.plugin.root}/bin/zik`, 'players', '--json', ...(supportedOnly ? ['--supported'] : [])],
+    { timeoutMs: 4000 },
+  )
+  return exitCode === 0 ? JSON.parse(stdout) : null
+}
+
 async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying | null> {
   const [meta, status, shuffle, loop] = await Promise.all([
     getProperty($, bus, 'Metadata'),
@@ -146,7 +166,7 @@ async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying |
     getProperty($, bus, 'Shuffle'),
     getProperty($, bus, 'LoopStatus'),
   ])
-  const title = meta?.['xesam:title']?.data
+  const title = meta?.['xesam:title']?.data || fileTitle(meta?.['xesam:url']?.data)
   if (!title) return null
   const artists: string[] = meta['xesam:artist']?.data ?? []
   return {
@@ -159,14 +179,17 @@ async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying |
   }
 }
 
-// The playing player wins, then the first one with a track loaded (deezer-tui comes first).
+// The player chosen with `zik use` if it has a track, else the playing one, then the first with a track loaded.
 async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
-  const all = await Promise.all(BUSES.map(bus => readPlayer($, bus).catch(() => null)))
-  return all.find(p => p?.isPlaying) ?? all.find(p => p !== null) ?? null
+  const listing = await listPlayers($).catch(() => null)
+  if (!listing || listing.hidden) return null
+  const all = await Promise.all(listing.players.map(async p => ({ id: p.id, now: await readPlayer($, p.bus).catch(() => null) })))
+  const chosen = all.find(p => p.id === listing.target && p.now) ?? all.find(p => p.now?.isPlaying) ?? all.find(p => p.now)
+  return chosen?.now ?? null
 }
 
 // Serialised so that a burst of signals lands in order, the last read winning.
-function refresh($: EngineInterface): void {
+export function refresh($: EngineInterface): void {
   lastRefresh = Date.now()
   queue = queue.then(async () => {
     const next = await readPlayers($)
@@ -211,6 +234,7 @@ async function setProperty($: EngineInterface, name: string, type: 'b' | 's', va
 export function registerBand(on: On, options: PluginOptions): void {
   const placement = (['left', 'center', 'right'].includes(String(options.placement)) ? options.placement : 'right') as Placement
   const buttonsLeft = options.buttons !== 'right'
+  supportedOnly = options.players === 'supported'
   selectedIcon = String(options.icon) in ICONS ? String(options.icon) : DEFAULT_ICON
   const icon = ICONS[selectedIcon]!
   const width = Math.max(20, Number(options.width) || 50)
@@ -219,8 +243,10 @@ export function registerBand(on: On, options: PluginOptions): void {
   ticker = undefined
 
   // session.start is not raised again after a hot reload or when busctl dies.
+  // It also picks up a `zik use`, `zik hide` or `zik show` typed in a terminal.
   on('prompt.submit', async ($, e, next) => {
     watch($)
+    refresh($)
     return next(e)
   })
 

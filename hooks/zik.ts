@@ -1,5 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
+import { refresh } from './band'
 import { openIconsPane } from './icons'
 
 type Browser = { name: string; command: string; family: string; profiles: { dir: string; name: string }[] }
@@ -10,7 +11,7 @@ export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, start, quit, login (guided)',
+      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, use PLAYER, hide, show, players, start, quit, login (guided)',
   })
 }
 
@@ -25,6 +26,8 @@ export function registerZik(on: On): void {
     if (args.length === 1 && args[0] === 'login') return { text: await guidedLogin($, run), isTextDisplayOnly: true }
 
     const { exitCode, stdout, stderr } = await run(args.length ? args : ['status'])
+    // These change what the band shows: redraw it now rather than at the next signal.
+    if (['use', 'hide', 'show'].includes(args[0] ?? '')) refresh($)
     const out = (stdout + stderr).trim() || (exitCode === 0 ? 'ok' : `zik exited with ${exitCode}`)
     return { text: out, isTextDisplayOnly: true }
   })

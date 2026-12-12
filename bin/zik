@@ -15,7 +15,10 @@ const USAGE = `usage: zik <command>
   playlists                   your playlists on the current service
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
-  show                        bring the player window up
+  use [player|auto]           drive and show this player, or go back to the automatic choice (no argument: show it)
+  hide | show                 hide or show the player band
+  players [--json]            the players found on the bus
+  raise                       bring the player window up
   quit                        close the active player (the deezer-tui daemon stops too)
   start [player]              launch a player (default: deezer-tui, as a background daemon)
   login [player] [--open] [--clipboard] [--profile <id|name>]
@@ -124,8 +127,27 @@ async function main(argv) {
             process.exitCode = found ? 0 : 1;
             return;
         }
-        case 'show':
+        case 'raise':
             return player.raise();
+        case 'hide': case 'show':
+            player.setHidden(cmd === 'hide');
+            return console.log(cmd === 'hide' ? 'band hidden: `zik show` brings it back' : 'band shown');
+        case 'use': {
+            if (rest[0] === undefined) {
+                const t = player.target();
+                const up = (await player.players()).players.map(p => p.id);
+                console.log(t ? `${t}${up.includes(t) ? '' : ' (not running)'}` : 'auto');
+                return console.log(`running: ${up.join(', ') || 'none'}`);
+            }
+            const id = await player.use(rest[0]);
+            return console.log(id ? `driving ${id}` : 'automatic choice');
+        }
+        case 'players': {
+            const found = await player.players({ supported: rest.includes('--supported') });
+            if (rest.includes('--json')) return console.log(JSON.stringify(found));
+            found.players.forEach(p => console.log(`${p.id}${p.id === found.target ? '  (chosen)' : ''}${p.generic ? '  (generic)' : ''}`));
+            return;
+        }
         case 'vol': case 'volume':
             if (rest[0] === undefined) return console.log(`${(await player.status()).volume}%`);
             return player.setVolume(rest[0]);

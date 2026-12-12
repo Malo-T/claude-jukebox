@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 process.env.XDG_CONFIG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-generic-'));
+process.env.XDG_STATE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-generic-state-'));
 const writeConfig = cfg => {
     fs.mkdirSync(path.join(process.env.XDG_CONFIG_HOME, 'jukebox'), { recursive: true });
     fs.writeFileSync(path.join(process.env.XDG_CONFIG_HOME, 'jukebox', 'config.json'), JSON.stringify(cfg));
@@ -81,4 +82,21 @@ test('an untagged local file is titled by its file name', () => {
     assert.equal(titleOf({ 'xesam:url': 'file:///home/m/Music/Nuit%20blanche.flac' }), 'Nuit blanche');
     assert.equal(titleOf({ 'xesam:url': 'https://example.com/stream' }), null);
     assert.equal(titleOf({}), null);
+});
+
+test('the instance alias of a player is not listed twice', async () => {
+    bus.names = ['vlc', 'vlc.instance4242'];
+    assert.deepEqual((await player.players()).players.map(p => p.id), ['vlc']);
+    bus.names = ['mpd.instance7'];
+    assert.deepEqual((await player.players()).players.map(p => p.id), ['mpd.instance7']);
+});
+
+test('players() gives the band the full bus names, and supported leaves out generic players', async () => {
+    bus.names = ['vlc', 'deezer_tui'];
+    const all = await player.players();
+    assert.deepEqual(all.players.map(p => [p.id, p.bus, p.generic]), [
+        ['deezer-tui', 'org.mpris.MediaPlayer2.deezer_tui', false],
+        ['vlc', 'org.mpris.MediaPlayer2.vlc', true],
+    ]);
+    assert.deepEqual((await player.players({ supported: true })).players.map(p => p.id), ['deezer-tui']);
 });
