@@ -23,7 +23,7 @@ const USAGE = `usage: zik <command>
   tray                        tray icon while the deezer-tui daemon runs (stays in the foreground)
   doctor                      check each player's launcher and whether it answers
 
-JUKEBOX_PLAYER=deezer-desktop|deezer-tui picks the player; by default the running one.`;
+JUKEBOX_PLAYER=deezer-desktop|deezer-tui|<any MPRIS bus name> picks the player; by default the running one.`;
 
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const settle = ms => new Promise(r => setTimeout(r, ms));

@@ -1,7 +1,7 @@
 # jukebox
 
-Control your Deezer player from Claude Code: ask for a track in plain language, use `/zik` for instant commands,
-or click the player band above the prompt.
+An audio player inside Claude Code: ask for music in plain language, use `/zik` for instant commands, or click the
+player band above the prompt. It controls any player that speaks MPRIS, and does more with the players it supports.
 
 ![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
 
@@ -16,8 +16,16 @@ or click the player band above the prompt.
 - Read the player band above the prompt. It shows the current track, an animated icon and buttons for previous,
   play/pause, next, shuffle and repeat, and it redraws as soon as the track changes.
 
-Playback goes through MPRIS, so the same code drives any player that speaks it. Search, playing an item by id and
-listing playlists depend on the streaming service and the app, and live under `lib/services/`.
+Support comes in two levels:
+
+| Level   | What you get                                                                    | Players                                      |
+|---------|---------------------------------------------------------------------------------|----------------------------------------------|
+| Generic | status, play/pause, next/previous, seek, volume, shuffle                        | any MPRIS player (VLC, Spotify, mpv, ...)    |
+| Service | the above, plus search, your playlists, playing an album, artist or track by id | deezer-tui and the Deezer desktop app        |
+
+Generic control works with no setup. The service level depends on the streaming service and the app, and lives
+under `lib/services/`. Browsers are left out of the generic level by default, so a pause never lands on a YouTube tab;
+see [Per-machine file](#per-machine-file) to change that. The player band still shows the Deezer players only.
 
 ## Requirements
 
@@ -25,7 +33,8 @@ listing playlists depend on the streaming service and the app, and live under `l
   with a message there. Any desktop environment works (GNOME is only the one it was written on).
   [docs/other-platforms.md](docs/other-platforms.md) explains what porting would take.
 - Node.js, for the MCP server and the `zik` CLI.
-- A Deezer player. jukebox drives one but does not include it:
+- A player. Any MPRIS player gives the generic level. For the service level, jukebox drives a Deezer player but does
+  not include it:
 
 | Player | What it is | Install |
 |--------|------------|---------|
@@ -224,7 +233,8 @@ Open `/config` in Claude Code and pick `jukebox`:
 ```json
 {
     "browser": ["google-chrome", "--profile-directory=Default"],
-    "launchers": { "deezer-desktop": "/path/to/launcher" }
+    "launchers": { "deezer-desktop": "/path/to/launcher" },
+    "ignore": ["mpv*"]
 }
 ```
 
@@ -232,7 +242,12 @@ Open `/config` in Claude Code and pick `jukebox`:
 |-------------|-----------------------------------------|------------------------------------------------------------|
 | `browser`   | a command, or `[command, ...args]`      | opens the login page of `zik login --open` instead of the system default |
 | `launchers` | `{ "<player id>": "<command>" }`        | replaces the player's default `start` command for `zik start` |
+| `generic`   | `false`                                 | drives only the registered players, ignoring other MPRIS players |
+| `ignore`    | glob or list of globs on the bus name   | other MPRIS players to leave alone, on top of the browsers |
+| `allow`     | glob or list of globs on the bus name   | lifts an ignore, for example `"firefox*"` to drive a web player |
 
+The bus name is what follows `org.mpris.MediaPlayer2.`, which `busctl --user list | grep mpris` shows.
+`JUKEBOX_PLAYER` also takes such a name, to force one player.
 `zik doctor` checks each player's launcher (the configured one, else the default) and whether the player answers.
 
 ## Troubleshooting
