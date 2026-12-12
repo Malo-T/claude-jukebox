@@ -149,11 +149,11 @@ function fileTitle(url: unknown): string | undefined {
   }
 }
 
-// The players to show, the one picked with `zik use` and whether the band is hidden, from the CLI so that
+// The players to show, the one picked with `zik player use` and whether the band is hidden, from the CLI so that
 // the browsers and the config's ignore/allow rules stay in one place (lib/generic.js).
 async function listPlayers($: EngineInterface): Promise<Listing | null> {
   const { exitCode, stdout } = await $.process.run(
-    ['node', `${$.plugin.root}/bin/zik`, 'players', '--json', ...(supportedOnly ? ['--supported'] : [])],
+    ['node', `${$.plugin.root}/bin/zik`, 'player', 'list', '--json', ...(supportedOnly ? ['--supported'] : [])],
     { timeoutMs: 4000 },
   )
   return exitCode === 0 ? JSON.parse(stdout) : null
@@ -179,7 +179,7 @@ async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying |
   }
 }
 
-// The player chosen with `zik use` if it has a track, else the playing one, then the first with a track loaded.
+// The player chosen with `zik player use` if it has a track, else the playing one, then the first with a track loaded.
 async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
   const listing = await listPlayers($).catch(() => null)
   if (!listing || listing.hidden) return null
@@ -243,7 +243,7 @@ export function registerBand(on: On, options: PluginOptions): void {
   ticker = undefined
 
   // session.start is not raised again after a hot reload or when busctl dies.
-  // It also picks up a `zik use`, `zik hide` or `zik show` typed in a terminal.
+  // It also picks up a `zik player use`, `zik hide` or `zik show` typed in a terminal.
   on('prompt.submit', async ($, e, next) => {
     watch($)
     refresh($)

@@ -54,7 +54,7 @@ Search uses Deezer's public API and needs no login. The players sign in separate
 
 2. Install a player: [deezer-tui](#deezer-tui) is the easiest to set up.
 3. Run `/zik doctor` in Claude Code. It shows what is missing and where to get it.
-4. Run `/zik start`, then `/zik login`, and ask Claude to play something.
+4. Run `/zik player start`, then `/zik login`, and ask Claude to play something.
 
 ## Installation
 
@@ -90,7 +90,7 @@ it when the daemon quits. The icon is the Deezer heart with a dark `>_` badge,
 so it cannot be mistaken for the desktop app's, and the tooltip says
 `deezer-tui`. It has no menu and ignores clicks.
 
-`zik start deezer-tui` launches the tray for you, and a second one exits at once. To start it at login instead,
+`zik player start deezer-tui` launches the tray for you, and a second one exits at once. To start it at login instead,
 save this as `~/.config/autostart/zik-tray.desktop` (adjust the path if `zik` is not in `~/.local/bin`):
 
 ```ini
@@ -128,8 +128,8 @@ ln -s "$PWD/local/deezer-native" ~/.local/bin/deezer-native
 npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
 zik doctor                                # launcher found? player running? signed in?
-zik start [deezer-desktop|deezer-tui]     # launch a player (default: deezer-tui, as a background daemon)
-zik quit                                  # close the active player (the deezer-tui daemon stops too)
+zik player start [deezer-desktop|deezer-tui]   # launch a player (default: deezer-tui, as a background daemon)
+zik player quit                                # close the active player (the deezer-tui daemon stops too)
 zik tray                                  # tray icon while the deezer-tui daemon runs
 ```
 
@@ -161,9 +161,9 @@ Options:
 
 ### Start
 
-`zik start` runs the player's `start` command from the service registry. To use another launcher on one machine, set
+`zik player start` runs the player's `start` command from the service registry. To use another launcher on one machine, set
 it in the [config file](#per-machine-file). With `deezer-tui`, shuffle on starts a playlist, album or artist's top
-tracks on a random item; shuffle off starts on the first. The client forks its daemon and exits, so `zik start`
+tracks on a random item; shuffle off starts on the first. The client forks its daemon and exits, so `zik player start`
 launches it without a terminal, and `deezer-tui` opens its interface only when you ask for it.
 
 ## Usage
@@ -182,7 +182,7 @@ MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
 
 `play` (and the play/pause toggle) resumes where you stopped when the player starts with nothing loaded: it replays
 the last track and seeks back to its position. jukebox notes the track every time it reads the status, which
-`zik pause`, `zik quit`, `/zik status` and the MCP tools all do, in `~/.local/state/jukebox/last.json`
+`zik pause`, `zik player quit`, `/zik status` and the MCP tools all do, in `~/.local/state/jukebox/last.json`
 (`$XDG_STATE_HOME` moves it). A track left from the player's own window or the band buttons is only noted at the next
 status read, and what you played on the Deezer website or another device is not read.
 
@@ -208,8 +208,9 @@ plays, else the first with a track.
 | `zik player show`         | brings the player's window up                                                     |
 | `zik player start`, `zik player quit` | launch a player, close the active one                                 |
 
-`zik start`, `zik quit`, `zik use` and `zik players` work without `player`. Before 0.10, `zik show` brought the
-player's window up: that is now `zik player show`.
+Commands about the player take the `player` prefix, the ones about the band do not. Before 0.10, `zik start`, `zik quit`
+and `zik show` (which brought the player's window up) stood alone: they are now `zik player start`, `zik player quit`
+and `zik player show`, and `zik show` shows the band.
 
 The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik player use`, `/zik hide` and
 `/zik show` redraw the band at once; from a shell it follows at your next prompt.
@@ -265,7 +266,7 @@ Open `/config` in Claude Code and pick `jukebox`:
 | Key         | Value                                   | Effect                                                     |
 |-------------|-----------------------------------------|------------------------------------------------------------|
 | `browser`   | a command, or `[command, ...args]`      | opens the login page of `zik login --open` instead of the system default |
-| `launchers` | `{ "<player id>": "<command>" }`        | replaces the player's default `start` command for `zik start` |
+| `launchers` | `{ "<player id>": "<command>" }`        | replaces the player's default `start` command for `zik player start` |
 | `generic`   | `false`                                 | drives only the registered players, ignoring other MPRIS players |
 | `ignore`    | glob or list of globs on the bus name   | other MPRIS players to leave alone, on top of the browsers |
 | `allow`     | glob or list of globs on the bus name   | lifts an ignore, for example `"firefox*"` to drive a web player |
@@ -280,7 +281,7 @@ Start with `zik doctor` (or `/zik doctor`): it checks each player's launcher and
 
 | Symptom | What to do |
 |---------|------------|
-| "No player is running" | `zik start`, or start the player yourself. `zik doctor` lists which are installed. |
+| "No player is running" | `zik player start`, or start the player yourself. `zik doctor` lists which are installed. |
 | The band is empty | No player has a track loaded. Load one and the band picks it up. |
 | `zik doctor` reports a player that is not signed in | `zik login <player>`, see [Sign in](#sign-in). |
 | `zik` stops with a Linux-only message | You are not on Linux, see [Requirements](#requirements). |
