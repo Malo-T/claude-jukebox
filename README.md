@@ -25,12 +25,13 @@ Support comes in two levels:
 
 Generic control works with no setup. The service level depends on the streaming service and the app, and lives
 under `lib/services/`. Browsers are left out of the generic level by default, so a pause never lands on a YouTube tab;
-see [Per-machine file](#per-machine-file) to change that. The player band shows any of them too, unless you set its `players` option to `supported`.
+see [Per-machine file](#per-machine-file) to change that. The player band shows any of them too, unless you set its
+`players` option to `supported`.
 
 ## Requirements
 
-- Linux with a session bus. MPRIS, D-Bus and `busctl` have no equivalent on Windows or macOS, and `zik` stops
-  with a message there. Any desktop environment works (GNOME is only the one it was written on).
+- Linux with a session bus. jukebox talks MPRIS over D-Bus and reads it with `busctl`, so `zik` stops with a message
+  on Windows and macOS. Any desktop environment works (GNOME is only the one it was written on).
   [docs/other-platforms.md](docs/other-platforms.md) explains what porting would take.
 - Node.js, for the MCP server and the `zik` CLI.
 - A player. Any MPRIS player gives the generic level. For the service level, jukebox drives a Deezer player but does
@@ -59,8 +60,8 @@ Search uses Deezer's public API and needs no login. The players sign in separate
 ## Installation
 
 The repository root is the plugin, so the two commands above install it. The MCP server installs its npm
-dependencies on first start. Without a player, the plugin installs and its tools answer "No player is running":
-set one up below, or run `zik doctor` afterwards.
+dependencies on first start. Without a player, the plugin installs and its tools answer "No player is running",
+except `play`, which starts the default one. Set a player up below, or run `zik doctor` afterwards.
 
 ### deezer-tui
 
@@ -180,8 +181,8 @@ track.
 MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.
 
-With no player running, `play` (`/zik play`, or the `playback` tool) launches the default one first: the player chosen with
-`zik player use`, else deezer-tui. A player jukebox does not register needs `launchers.<id>` in the
+With no player running, `play` (`/zik play`, or the `playback` tool) launches the default one first: the player chosen
+with `zik player use`, else deezer-tui. A player jukebox does not register needs `launchers.<id>` in the
 [config file](#per-machine-file). The other actions never start a player.
 
 `play` (and the play/pause toggle) resumes where you stopped when the player starts with nothing loaded: it replays
@@ -212,9 +213,8 @@ plays, else the first with a track.
 | `zik player show`         | brings the player's window up                                                     |
 | `zik player start`, `zik player quit` | launch a player, close the active one                                 |
 
-Commands about the player take the `player` prefix, the ones about the band do not. Before 0.10, `zik start`, `zik quit`
-and `zik show` (which brought the player's window up) stood alone: they are now `zik player start`, `zik player quit`
-and `zik player show`, and `zik show` shows the band. A mistyped command answers with the closest ones.
+Commands about the player take the `player` prefix, the ones about the band do not. A mistyped command answers with
+the closest ones.
 
 The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Claude Code, `/zik player use`, `/zik hide` and
 `/zik show` redraw the band at once; from a shell it follows at your next prompt.
@@ -285,8 +285,9 @@ Start with `zik doctor` (or `/zik doctor`): it checks each player's launcher and
 
 | Symptom | What to do |
 |---------|------------|
-| "No player is running" | `zik player start`, or start the player yourself. `zik doctor` lists which are installed. |
-| The band is empty | No player has a track loaded. Load one and the band picks it up. |
+| "No player is running" | `zik play` starts the default player; `zik player start` does the same by hand. `zik doctor` lists which are installed. |
+| The band is empty | No player has a track loaded, or you ran `zik hide` (`zik show` brings it back), or the player is a browser (see [Per-machine file](#per-machine-file)). |
+| A command reaches the wrong player | `zik player list` shows what is on the bus; `zik player use <player>` fixes the target. |
 | `zik doctor` reports a player that is not signed in | `zik login <player>`, see [Sign in](#sign-in). |
 | `zik` stops with a Linux-only message | You are not on Linux, see [Requirements](#requirements). |
 
@@ -297,22 +298,24 @@ What lives where:
 | Path                         | Scope                                                       |
 |------------------------------|-------------------------------------------------------------|
 | `lib/mpris.js`               | any MPRIS player: status, play/pause, skip, volume, shuffle |
-| `lib/player.js`              | picks the player and exposes one API to `zik` and the MCP server |
+| `lib/generic.js`             | the players jukebox does not register, and which ones to ignore |
+| `lib/prefs.js`               | the player chosen with `zik player use` and the hidden flag |
+| `lib/player.js`              | picks the player, starts one on `play`, and exposes one API to `zik` and the MCP server |
 | `lib/services/index.js`      | the list of services                                        |
 | `lib/services/<service>/`    | a service: its catalogue search, its id format, the apps that play it |
 | `bin/zik`                    | a CLI on top of `lib/player.js`, linked into `~/.local/bin` |
 | `mcp/server.mjs`             | the MCP tools the model calls; `mcp/start.mjs` installs dependencies first |
 | `hooks/`, `.claude-plugin/`  | the plugin (the repo root): `/zik` command, player band, manifest |
 
-`lib/player.js` drives the app named by `JUKEBOX_PLAYER` (`deezer-desktop`,
-`deezer-tui`). Without it, it drives the app that is running, and the one that is
-playing when several run (deezer-tui if none is). Search and id checks go to the
-service of that app; with no app running, search uses the first service.
+`lib/player.js` drives the player named by `JUKEBOX_PLAYER` (an id such as `deezer-tui`, or any MPRIS bus name).
+Without it, it drives the one chosen with `zik player use` while it runs, else the one that is playing, else deezer-tui,
+else the first player on the bus. Search and id checks go to the service of that player; with a generic player or none
+running, search uses the first service.
 
 A new service is a directory under `lib/services/` exporting `id`, `name`,
 `search`, `isId` and `players`. Each player exports `id`, `bus`, `start`,
-`play`, `myPlaylists` and `link`. Add the service to `lib/services/index.js`
-and the players' bus names to `BUSES` in `hooks/band.tsx`.
+`play`, `myPlaylists` and `link`. Add the service to `lib/services/index.js`:
+the band finds its players on the bus by itself.
 
 ### Demo gif
 
