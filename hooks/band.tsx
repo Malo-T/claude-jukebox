@@ -205,7 +205,7 @@ export async function refreshUntilShown($: EngineInterface, maxMs = 20000): Prom
     refresh($)
     await queue
     if ((await read($, now)) !== null) return
-    await new Promise(r => setTimeout(r, 1000))
+    await new Promise(r => setTimeout(() => r(undefined), 1000))
   }
 }
 
