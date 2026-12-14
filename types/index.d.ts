@@ -3,8 +3,8 @@
 export type Loop = 'None' | 'Playlist' | 'Track'
 // bus: the MPRIS name of the player shown, which the buttons talk to.
 // band: the settings picked with `/zik config`, which win over the plugin options.
-export type BandSettings = { icon?: string; width?: number; placement?: 'left' | 'center' | 'right'; buttons?: 'left' | 'right'; players?: 'all' | 'supported' }
-export type NowPlaying = { bus: string; title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop; band?: BandSettings }
+export type BandSettings = { icon?: string; width?: number; placement?: 'left' | 'center' | 'right'; buttons?: 'left' | 'right'; players?: 'all' | 'supported'; separator?: string; name?: string }
+export type NowPlaying = { bus: string; title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop; player?: string; band?: BandSettings }
 
 declare module 'claude-code' {
   interface PluginState {

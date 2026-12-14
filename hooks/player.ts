@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { BandSettings, Loop, NowPlaying } from '../types'
+import { NAMES, SEPARATORS } from './separators'
+import type { NameAlign, Placement, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
 
 // State and actions of the player, shared by the terminal and desktop renderings of the band.
@@ -16,14 +18,14 @@ const MATCHES = [
 ]
 export const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
-export type Placement = 'left' | 'center' | 'right'
+export type { Placement }
 export const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const satisfies Record<Placement, string>
 // What a rendering needs from the plugin options.
 export type BandOptions = { placement: Placement; buttonsLeft: boolean; width: number }
 
 // What the band draws with: the plugin options, overridden by each `/zik config` pick. Shared with the settings pane's sample.
-export type Resolved = BandOptions & { icon: string; players: 'all' | 'supported' }
-let defaults: Resolved = { icon: DEFAULT_ICON, width: 50, placement: 'right', buttonsLeft: true, players: 'all' }
+export type Resolved = BandOptions & { icon: string; players: 'all' | 'supported'; separator: Separator; name: NameAlign }
+let defaults: Resolved = { icon: DEFAULT_ICON, width: 50, placement: 'right', buttonsLeft: true, players: 'all', separator: 'open', name: 'center' }
 export function resolve(picked: BandSettings = {}): Resolved {
   return {
     icon: picked.icon && picked.icon in ICONS ? picked.icon : defaults.icon,
@@ -31,6 +33,8 @@ export function resolve(picked: BandSettings = {}): Resolved {
     placement: picked.placement ?? defaults.placement,
     buttonsLeft: picked.buttons ? picked.buttons === 'left' : defaults.buttonsLeft,
     players: picked.players ?? defaults.players,
+    separator: SEPARATORS.includes(picked.separator as Separator) ? (picked.separator as Separator) : defaults.separator,
+    name: NAMES.includes(picked.name as NameAlign) ? (picked.name as NameAlign) : defaults.name,
   }
 }
 
@@ -108,7 +112,7 @@ async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
   if (!listing || listing.hidden) return null
   const all = await Promise.all(listing.players.map(async p => ({ id: p.id, now: await readPlayer($, p.bus).catch(() => null) })))
   const chosen = all.find(p => p.id === listing.target && p.now) ?? all.find(p => p.now?.isPlaying) ?? all.find(p => p.now)
-  return chosen?.now ? { ...chosen.now, band: listing.band ?? {} } : null
+  return chosen?.now ? { ...chosen.now, player: chosen.id, band: listing.band ?? {} } : null
 }
 
 // The scan of the state library reads an atom only in the module that declares it.

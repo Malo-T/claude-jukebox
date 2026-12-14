@@ -4,6 +4,8 @@ import { renderDesktop } from './band.desktop'
 import { renderTerminal } from './band.terminal'
 import { configure, readNow, refresh, resolve, retryWhenEmpty, selectIcon, watch } from './player'
 import type { Placement } from './player'
+import { NAMES, SEPARATORS } from './separators'
+import type { NameAlign, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
 
 // The player's state lives in player.ts; the rest of the plugin keeps importing it from here.
@@ -22,6 +24,8 @@ export function registerBand(on: On, options: PluginOptions): void {
       placement,
       buttonsLeft: options.buttons !== 'right',
       players: supportedOnly ? 'supported' : 'all',
+      separator: (SEPARATORS.includes(String(options.separator) as Separator) ? options.separator : 'open') as Separator,
+      name: (NAMES.includes(String(options.separatorName) as NameAlign) ? options.separatorName : 'center') as NameAlign,
     },
   })
 

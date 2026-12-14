@@ -52,3 +52,10 @@ test('players() hands the band its settings, and the players setting wins over t
     settings.set('players', 'all');
     assert.equal((await player.players({ supported: true })).players.length, 2);
 });
+
+test('separator takes every style of the list, and name takes a position', () => {
+    for (const v of settings.SEPARATORS) assert.equal(settings.set('separator', v), v);
+    assert.throws(() => settings.set('separator', 'none'), /separator takes space, line/);
+    for (const v of settings.NAMES) assert.equal(settings.set('name', v), v);
+    assert.throws(() => settings.set('name', 'on'), /none, left, center, right/);
+});

@@ -3,16 +3,59 @@
 // Writes into assets/; the images are committed on the orphan `assets` branch, not on main.
 const path = require('path');
 const fs = require('fs');
-const { say, screen, png, gif } = require('./render');
+const { ICONS, say, screen, pane, png, gif } = require('./render');
 
 const out = name => path.join(__dirname, '..', name);
+const { SEPARATORS } = require('../../lib/settings.js');
 const W = 80; // terminal width of the session scenes
 
 // Plays for `steps` ticks of 160 ms from `from`, as the band's timer does.
 const playing = (base, b, steps, from = 1) =>
     Array.from({ length: steps }, (_, i) => [screen({ ...base, band: { ...b, step: from + i } }), 160]);
 
+// The /zik config pane at animation step `step`, with the defaults of the plugin: what the real pane draws.
+function configLines(step, cols) {
+    const width = 50;
+    const title = 'Let the Beat Control Your Body — Brodinski';
+    const room = width - 15 - 1 - 2 - 1; // what the buttons and the icon leave the title
+    const shown = title.length > room ? `${title.slice(0, room - 1)}…` : title;
+    const pad = ' '.repeat(cols - width - 2);
+    const value = (name, active, def, extra = '') => [`${active ? '●' : '○'} ${extra}${name}${def ? ' (default)' : ''}  `, active ? 'o' : ''];
+    const row = (label, values, current, def) => [[label.padEnd(12), 'dim'], ...values.map(v => value(v, v === current, v === def))];
+    const icons = Object.keys(ICONS);
+    const visualizer = icons.map((name, i) => [
+        [i ? ' '.repeat(12) : 'Visualizer'.padEnd(12), 'dim'],
+        value(name, name === 'braille', name === 'braille', `${name === 'none' ? '  ' : ICONS[name](step, true)} `),
+    ]);
+    const lines = [
+        [['  jukebox settings', 'b']], '',
+        [['Preview', 'dim']],
+        [[pad], [`╭${'─'.repeat(18)} deezer-tui ${'─'.repeat(19)}`, 'dim']],
+        [[pad], ['│', 'dim'], [' ⏮︎  ⏸︎  ⏭︎  ⤮  ⟳ '], [` ${ICONS.braille(step, true)} ${shown}`]], '',
+        [['Player', 'b']],
+        row('Follow', ['auto', 'deezer-tui'], 'auto', 'auto'), '',
+        row('Band', ['shown', 'hidden'], 'shown', 'shown'), '',
+        row('Show', ['all', 'supported'], 'all', 'all'), '',
+        [['Look', 'b']],
+        ...visualizer, '',
+        row('Width', ['30', '40', '50', '60', '80'], '50', '50'), '',
+        row('Placement', ['left', 'center', 'right'], 'right', 'right'), '',
+        row('Separator', SEPARATORS, 'open', 'open'), '',
+        row('Name', ['none', 'left', 'center', 'right'], 'center', 'center'), '',
+        row('Buttons', ['left', 'right'], 'left', 'left'), '',
+        [['● in use · (default) is the plugin option: pick it to clear your choice ·', 'dim']],
+        [['changes apply at once', 'dim']],
+    ];
+    return lines.map(l => (l === '' ? l : [[' '], ...(typeof l === 'string' ? [[l]] : l)])); // the pane's left margin
+}
+
 const scenes = {
+    // The /zik config pane: the preview and the visualizers move.
+    'config.gif'() {
+        const cols = 80;
+        gif(Array.from({ length: 30 }, (_, i) => [pane({ cols, lines: configLines(i + 1, cols) }), 160]), out('config.gif'));
+    },
+
     // The band alone: play, then pause.
     'band.gif'() {
         const lines = [...say.user('play Discovery by Daft Punk'), ...say.claude('Playing Discovery, shuffled.')];
@@ -80,7 +123,7 @@ const scenes = {
                 ...say.slash('/zik player use vlc', ['driving vlc']),
                 ...say.slash('/zik status', ['▶ Playing  So What — Miles Davis', '   Kind of Blue  3:12 / 9:22  vol 60%']),
             ],
-            band: { label: 'So What — Miles Davis', step: 11 },
+            band: { label: 'So What — Miles Davis', step: 11, player: 'vlc' },
         }), out('band-vlc.png'));
     },
 };

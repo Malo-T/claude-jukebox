@@ -2,8 +2,9 @@ import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import { pad } from './pad'
+import { withSeparator } from './separator'
 import { JUSTIFY, NEXT_LOOP, send, selectedIcon, setProperty } from './player'
-import type { BandOptions } from './player'
+import type { Resolved } from './player'
 import { NO_ICON } from './visualizer'
 
 // Theme colour of a toggle that is on: dim means off, and the hover alone shows full strength, so it could not tell the two apart.
@@ -14,7 +15,7 @@ export function renderTerminal(
   $: EngineInterface,
   e: RenderInput<'AbovePrompt', Exclude<RenderSurface, 'desktop'>>,
   track: NowPlaying,
-  { placement, buttonsLeft, width }: BandOptions,
+  { placement, buttonsLeft, width, separator, name }: Resolved,
 ) {
   const ui = $.ui.resolve(e)
   const { Box, Button, Text } = ui
@@ -47,9 +48,7 @@ export function renderTerminal(
 
   return (
     <Box width={e.props.bodyColumns} justifyContent={JUSTIFY[placement]}>
-      <Box width={columns} flexShrink={0} gap={1}>
-        {buttonsLeft ? [buttons, title] : [title, buttons]}
-      </Box>
+      {withSeparator(ui, { separator, columns, name: track.player, align: name, placement }, buttonsLeft ? [buttons, title] : [title, buttons])}
     </Box>
   )
 }

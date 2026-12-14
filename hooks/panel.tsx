@@ -2,6 +2,9 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import { JUSTIFY, refresh, resolve } from './band'
+import { NAMES, SEPARATORS } from './separators'
+import type { NameAlign, Separator } from './separators'
+import { withSeparator } from './separator'
 import { look as surfaceLook } from './look'
 import { EQ_TICK_MS, ICONS, NO_ICON } from './visualizer'
 
@@ -9,10 +12,21 @@ const PANE = 'config'
 // Theme colour of the value in use, as the band's toggles.
 const ACTIVE = 'suggestion'
 const WIDTHS = ['30', '40', '50', '60', '80']
-const SAMPLE = 'Get Lucky — Daft Punk'
+// Example titles for when nothing plays, long enough to show the truncation.
+const SAMPLES = [
+  'Last Rendezvous — Fury Weekend',
+  'Sword of Truth — Magic Sword',
+  'The Parachute Ending — Birdy Nam Nam',
+  'Hotline Miami Theme — Benny Smiles',
+  'Beyond the Event Horizon — Waveshaper',
+  'Let the Beat Control Your Body — Brodinski',
+  'Control Movement — Gesaffelstein'
+]
+// Picked each time the pane opens, so it does not change at every redraw.
+let sample = SAMPLES[0]!
 const BUTTONS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳'].map(surfaceLook('terminal').pad).join('')
 
-type Current = { player: string; band: 'shown' | 'hidden'; icon?: string; width?: number; placement?: string; buttons?: string; players?: string }
+type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string }
 type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
 
 // Animation step of the icons, advanced by a timer that runs while the pane is drawn (the icons pane has its own).
@@ -49,7 +63,7 @@ function load(run: Run): Promise<void> {
       const listed = await run(['player', 'list', '--json'])
       // The track playing now makes the best sample: real titles are long. Nothing playing: the fixed example.
       const status = await run(['status', '--json'])
-      let label = SAMPLE
+      let label = sample
       if (status.exitCode === 0) {
         try {
           const s = JSON.parse(status.stdout)
@@ -71,6 +85,7 @@ function load(run: Run): Promise<void> {
 export async function openConfigPane($: EngineInterface): Promise<string> {
   startTicker($)
   cache = undefined // read the track playing now again
+  sample = SAMPLES[Math.floor(Math.random() * SAMPLES.length)]!
   await $.ui.open({ id: PANE, title: 'jukebox settings' })
   return 'Settings pane opened: click a value to apply it. Reopen it with /zik config.'
 }
@@ -104,6 +119,7 @@ export function registerConfigPane(on: On): void {
     const look = resolve({
       icon: now.icon, width: now.width, buttons: now.buttons as 'left' | 'right' | undefined,
       placement: now.placement as 'left' | 'center' | 'right' | undefined, players: now.players as 'all' | 'supported' | undefined,
+      separator: now.separator as Separator | undefined, name: now.name as NameAlign | undefined,
     })
     const glyph = look.icon === NO_ICON ? '' : ICONS[look.icon]!(step, true)
     const title = (
@@ -116,9 +132,7 @@ export function registerConfigPane(on: On): void {
     const sample = (
       // Percentages follow the pane's own width, which the viewport's columns overestimate.
       <Box width="100%" justifyContent={JUSTIFY[look.placement]}>
-        <Box width={look.width} flexShrink={1} minWidth={0} gap={1}>
-          {look.buttonsLeft ? [buttons, title] : [title, buttons]}
-        </Box>
+        {withSeparator($.ui.resolve(e), { separator: look.separator, columns: look.width, name: now.player === 'auto' ? ids[0] ?? 'deezer-tui' : now.player, align: look.name, placement: look.placement }, look.buttonsLeft ? [buttons, title] : [title, buttons])}
       </Box>
     )
 
@@ -139,6 +153,8 @@ export function registerConfigPane(on: On): void {
           { label: 'Visualizer', key: 'icon', current: look.icon, def: base.icon, values: Object.keys(ICONS), stacked: true },
           { label: 'Width', key: 'width', current: String(look.width), def: String(base.width), values: widths },
           { label: 'Placement', key: 'placement', current: look.placement, def: base.placement, values: ['left', 'center', 'right'] },
+          { label: 'Separator', key: 'separator', current: look.separator, def: base.separator, values: [...SEPARATORS] },
+          { label: 'Name', key: 'name', current: look.name, def: base.name, values: [...NAMES] },
           { label: 'Buttons', key: 'buttons', current: look.buttonsLeft ? 'left' : 'right', def: base.buttonsLeft ? 'left' : 'right', values: ['left', 'right'] },
         ],
       },
@@ -157,7 +173,7 @@ export function registerConfigPane(on: On): void {
     }
 
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" paddingX={1}>
         <Box marginBottom={1} flexDirection="column">
           <Text dimColor>Preview</Text>
           {sample}
@@ -166,7 +182,7 @@ export function registerConfigPane(on: On): void {
           <Box key={g.title} flexDirection="column" marginBottom={1}>
             <Text bold>{g.title}</Text>
             {g.rows.map((r) => (
-              <Box key={r.key} flexWrap="wrap">
+              <Box key={r.key} flexWrap="wrap" marginBottom={1}>
                 <Box width={nameWidth} flexShrink={0}><Text dimColor>{r.label}</Text></Box>
                 <Box flexDirection={r.stacked ? 'column' : 'row'} flexWrap="wrap">
                   {r.values.map((name) => value(r, name))}

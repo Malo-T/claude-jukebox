@@ -18,8 +18,12 @@ const CELL = 9.6, LINE = 24, PAD = 16;
 const FONT_FILE = process.env.FONT_FILE; // optional path to JetBrainsMono-Regular.ttf
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 const seg = new Intl.Segmenter();
+// Line-drawing characters are drawn with borders over the whole line height: the font's glyphs are shorter than a
+// line, which leaves a gap between a corner and the bar under it that a real terminal does not show.
+const LINES = { '─': 'h', '│': 'v', '╭': 'tl' };
 const cells = (s, cls = '') => [...seg.segment(s)].map(({ segment: c }) =>
-    c === ' ' ? ' ' : `<i${cls ? ` class="${cls}"` : ''}>${esc(c)}</i>`).join('');
+    c === ' ' ? ' ' : LINES[c] ? `<i class="${[cls, 'bx', LINES[c]].filter(Boolean).join(' ')}"> </i>`
+        : `<i${cls ? ` class="${cls}"` : ''}>${esc(c)}</i>`).join('');
 
 // A line is a string or a list of [text, class] runs.
 const line = l => (typeof l === 'string' ? [[l]] : l).map(([t, cls]) => cells(t, cls)).join('');
@@ -33,26 +37,36 @@ const say = {
     thinking: () => [[['✻ Thinking…', 'o']], ''],
 };
 
-// The band row: buttons, repeat, icon, title; placement right, as configured by default.
-function band({ cols, width = 50, step = 0, playing = true, label, icon = 'braille' }) {
+// The band: its separator (`open` by default, placed right: a top line and a bar on the left), then buttons, repeat, icon, title; placement right.
+// Returns its lines.
+function band({ cols, width = 50, step = 0, playing = true, label, icon = 'braille', separator = 'open', player = 'deezer-tui' }) {
     const glyph = ICONS[icon](step, playing);
     const dim = playing ? '' : 'dim';
     const buttons = ` ⏮︎  ${playing ? '⏸︎' : '▶︎'}  ⏭︎  ⤮  `;
-    const row = `${' '.repeat(cols - width)}${cells(buttons)}${cells('⟳', 'dim')}  ${cells(glyph || ' ', dim)} ${cells(label, dim)}`;
+    const bar = separator === 'open' ? `${cells('│', 'dim')} ` : '';
+    const row = `${' '.repeat(cols - width)}${bar}${cells(buttons)}${cells('⟳', 'dim')}  ${cells(glyph || ' ', dim)} ${cells(label, dim)}`;
     // Native Claude Code control that hides the panel; its exact position is a guess (right end of the row).
-    return `<span class="row">${row}<span class="hide" style="left:${(cols - 3) * CELL}px">${cells('[-]', 'dim')}</span></span>`;
+    // The rule carries the player's name, centred (the default `separatorName`).
+    const tag = ` ${player} `;
+    const before = Math.floor((width - tag.length) / 2);
+    const beforeOpen = Math.floor((width - 1 - tag.length) / 2);
+    // The top line of the open frame: its corner, then the same rule one cell shorter.
+    const open = separator === 'open' ? [`${' '.repeat(cols - width)}${cells(`╭${'─'.repeat(beforeOpen)}${tag}${'─'.repeat(width - 1 - tag.length - beforeOpen)}`, 'dim')}`] : [];
+    const rule = separator === 'line' ? [`${' '.repeat(cols - width)}${cells(`${'─'.repeat(before)}${tag}${'─'.repeat(width - tag.length - before)}`, 'dim')}`] : [];
+    return [...rule, ...open, `<span class="row">${row}<span class="hide" style="left:${(cols - 3) * CELL}px">${cells('[-]', 'dim')}</span></span>`];
 }
 
 // A whole screen: transcript lines, optional band, then the prompt box.
 function screen({ cols, lines, band: b, input = '', cursor = false }) {
     const rule = `<span class="rule">${cells('─'.repeat(cols))}</span>`;
-    const body = [...lines.map(line), b ? band({ cols, ...b }) : '', rule, `${cells('> ')}${cells(input)}${cursor ? '<i class="cur"> </i>' : ''}`, rule];
+    const body = [...lines.map(line), ...(b ? band({ cols, ...b }) : ['']), rule, `${cells('> ')}${cells(input)}${cursor ? '<i class="cur"> </i>' : ''}`, rule];
     return { cols, rows: body.length, html: `<!doctype html><meta charset="utf-8"><style>
 ${FONT_FILE ? `@font-face{font-family:"JetBrains Mono";src:url("file://${FONT_FILE}")}` : ''}
 body{margin:0;background:#282c34;color:#fff;font:16px/${LINE}px "JetBrains Mono","FiraMono Nerd Font Mono","DejaVu Sans Mono",monospace;white-space:pre;padding:${PAD}px;box-sizing:border-box;height:100vh;display:flex;flex-direction:column;justify-content:flex-end}
 div{white-space:pre}
 i{font-style:normal;display:inline-block;width:${CELL}px;text-align:center;overflow:visible;white-space:pre}
 .row{position:relative;display:inline-block}.hide{position:absolute;top:0}.dim{opacity:.5}.g{color:#a6e3a1}.o{color:#d7875f}
+.bx{position:relative}.bx::before{content:'';position:absolute;box-sizing:border-box;border:0 solid currentColor}.h::before{left:0;right:0;top:50%;border-top-width:1px}.v::before{top:0;bottom:0;left:50%;border-left-width:1px}.tl::before{left:50%;right:0;top:50%;bottom:0;border-left-width:1px;border-top-width:1px;border-top-left-radius:6px}
 .rule{color:#585b70}.b{font-weight:bold}.u{color:#c8ccd4}.cur{background:#c8ccd4}
 </style><body><div>${body.join('\n')}</div></body>` }; // bottom-anchored, like a terminal
 }
@@ -90,4 +104,11 @@ function gif(frames, out) {
     fs.rmSync(dir, { recursive: true });
 }
 
-module.exports = { ICONS, say, screen, png, gif };
+// A bare pane of lines (no prompt), as the settings pane shows in Claude Code.
+function pane({ cols, lines }) {
+    const s = screen({ cols, lines, input: '' });
+    const body = lines.map(line);
+    return { cols, rows: body.length, html: s.html.replace(/<body><div>[\s\S]*<\/div><\/body>/, `<body><div>${body.join('\n')}</div></body>`) };
+}
+
+module.exports = { ICONS, say, screen, pane, png, gif };

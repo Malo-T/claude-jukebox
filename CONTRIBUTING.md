@@ -7,6 +7,7 @@
 | `lib/mpris.js`               | any MPRIS player: status, play/pause, skip, volume, shuffle |
 | `lib/generic.js`             | the players jukebox does not register, and which ones to ignore |
 | `lib/prefs.js`               | the player chosen with `zik player use` and the hidden flag |
+| `lib/settings.js`            | the band settings of `zik config`: their values and their check |
 | `lib/player.js`              | picks the player, starts one on `play`, and exposes one API to `zik` and the MCP server |
 | `lib/services/index.js`      | the list of services                                        |
 | `lib/services/<service>/`    | a service: its catalogue search, its id format, the apps that play it |
@@ -29,7 +30,21 @@ the band finds its players on the bus by itself.
 
 ## Adding a playing icon
 
-Add an entry to `ICONS` in `hooks/visualizer.ts` and its name to the options of `icon` in `.claude-plugin/plugin.json`.
+Add an entry to `ICONS` in `hooks/visualizer.ts`, its name to the options of `icon` in `.claude-plugin/plugin.json` and
+to `ICONS` in `lib/settings.js`. The `/zik config` pane lists it by itself.
+
+## Adding a band setting
+
+A setting is one entry in `SCHEMA` in `lib/settings.js` (its values and their check), one field in `BandSettings` in
+`types/index.d.ts`, a line in `resolve()` in `hooks/band.tsx` (which applies it over the plugin option) and a row in
+`hooks/panel.tsx`. Give it an option in `.claude-plugin/plugin.json` too, so the default is the plugin's.
+
+## Adding a separator
+
+Add its name to `SEPARATORS` and its case to `styleOf()` in `hooks/separators.ts`, then the name to `SEPARATORS` in
+`lib/settings.js`, to the options of `separator` in `.claude-plugin/plugin.json` and to the table in
+`docs/configuration.md`. `test/separator.test.mjs` fails when these disagree. A new kind of drawing (not a rule, a
+tint, a space or a frame) goes in `withSeparator()` in `hooks/separator.tsx`.
 
 ## Images
 
@@ -39,4 +54,5 @@ publish a new one, commit it on `assets` and link it by its raw URL.
 Every image is simulated, except the two Claude Desktop screenshots (light and dark theme), so a feature change means rerunning a script instead of
 recording a new session. `node assets/demo/build.js [scene...]` draws them into `assets/` (needs `google-chrome` and
 `ffmpeg`): each scene in `build.js` is a fake session, and `render.js` draws it with the real icon frames of
-`hooks/visualizer.ts`. `ICON=wave` picks another icon for `band.gif`.
+`hooks/visualizer.ts`. `ICON=wave` picks another icon for `band.gif`. `config.gif` draws the `/zik config` pane, so
+change `configLines()` in `build.js` when a row changes.

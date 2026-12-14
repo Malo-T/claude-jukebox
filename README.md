@@ -19,9 +19,12 @@ background without waking your session's model.
 ![/zik search, /zik play-id and /zik next with their instant answers](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/zik.png)
 
 **Click the band.** The current track, an animated icon and ⏮ ⏯ ⏭, shuffle and repeat buttons sit above the prompt
-and follow the player live.
+and follow the player live. `/zik config` opens a pane with a preview that moves as you click. It sets the player, the
+visualizer, the width, the placement, the separator and the player's name.
 
 ![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
+
+![The /zik config pane: a preview of the band and the visualizers moving, one row per setting](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/config.gif)
 
 ## Works with your player
 
@@ -75,7 +78,7 @@ You need Linux, Node.js and a player.
 |--------------------------------------------------|-----------------------------------------------------------------|
 | [Deezer players](docs/deezer.md)                 | deezer-tui, the desktop app, signing in, the tray icon          |
 | [Usage](docs/usage.md)                           | every command, MCP tools, the band, choosing a player, resume   |
-| [Configuration](docs/configuration.md)           | plugin options and the per-machine file                         |
+| [Configuration](docs/configuration.md)           | plugin options, the `/zik config` pane and the per-machine file |
 | [Troubleshooting](docs/troubleshooting.md)       | common problems and `zik doctor`                                |
 | [Other platforms](docs/other-platforms.md)       | what a Windows or macOS port takes                              |
 | [Contributing](CONTRIBUTING.md)                  | architecture, adding a streaming service, the demo images       |

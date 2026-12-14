@@ -3,7 +3,7 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 import type { NowPlaying } from '../types'
 import * as icon from './desktop-icons'
 import { JUSTIFY, NEXT_LOOP, send, selectedIcon, setProperty } from './player'
-import type { BandOptions } from './player'
+import type { Resolved } from './player'
 import { NO_ICON } from './visualizer'
 
 const SIZE = 18
@@ -13,7 +13,7 @@ export function renderDesktop(
   $: EngineInterface,
   e: RenderInput<'AbovePrompt', 'desktop'>,
   track: NowPlaying,
-  { placement, buttonsLeft, width }: BandOptions,
+  { placement, buttonsLeft, width }: Resolved,
 ) {
   const { Box, Button, Svg, Text } = $.ui.resolve(e)
   const columns = Math.min(width, e.props.bodyColumns)

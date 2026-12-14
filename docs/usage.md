@@ -40,10 +40,11 @@ status read, and what you played on the Deezer website or another device is not 
 The band draws the current track above the prompt, with ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS
 signals, so it redraws as soon as the track or a mode changes. Repeat cycles off, playlist, then track (shown as a
 repeat icon with a 1). Deezer ignores the repeat button on a Flow or a mix.
+[Configuration](configuration.md#plugin-options) covers its placement, buttons, width, separator and player name, and
+`/zik config` opens a pane to change them while you listen (see [the pane](configuration.md#the-zik-config-pane)).
 
 Claude Code draws the band with its own tools on each surface. The terminal, VS Code and mobile get text cells. Claude
 Desktop gets SVG buttons and equalizer, which the page animates by itself.
-[Configuration](configuration.md#plugin-options) covers its placement, buttons and width.
 
 The band appears by itself when any MPRIS player has a track loaded, playing or paused, and goes away when the player
 closes. Browsers are left out, so a pause never lands on a YouTube tab (see
@@ -56,6 +57,7 @@ first with a track.
 |---------------------------|-----------------------------------------------------------------------------------|
 | `zik hide`                | hides the band                                                                    |
 | `zik show`                | shows it again                                                                    |
+| `zik config`              | the band settings; `/zik config` opens the pane                                   |
 | `zik player use <player>` | the band and every command drive this player (an id such as `deezer-tui`, or a bus name such as `vlc`) while it runs |
 | `zik player use auto`     | back to the automatic choice                                                      |
 | `zik player use`          | shows the chosen player and the running ones                                      |
@@ -83,7 +85,8 @@ in a low pose on pause. The `icon` option of `/config` picks the style. On Claud
 | `none`              | no icon, and no timer redrawing the band          | none    |
 
 `/zik icons` opens a pane that shows every style moving next to a sample band, with the current one marked. It
-animates while the pane stays open, and it shrinks its spacing when the terminal is short.
+animates while the pane stays open, and it shrinks its spacing when the terminal is short. `/zik config` lists the
+styles in its Visualizer row, each one moving, and a click applies it.
 
 ## The zik CLI
 
