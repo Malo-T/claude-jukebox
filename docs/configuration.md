@@ -56,7 +56,7 @@ each visualizer. It uses the track playing now as its title, or one of a few exa
 | Name       | `none`, `left`, `center`, `right`             | the `separatorName` option                       |
 | Buttons    | `left`, `right`                               | the `buttons` option                             |
 
-The value in use carries a `●`. The plugin option's value is tagged `(default)`: picking it clears your choice from the
+The value in use is in brackets and coloured. The plugin option's value carries a `*`: picking it clears your choice from the
 file, so the option applies again. A pick wins over the plugin option until you clear it.
 
 Each row has a command for a shell or a script:

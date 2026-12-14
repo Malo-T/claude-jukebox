@@ -5,13 +5,17 @@ import { JUSTIFY, refresh, resolve } from './band'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
 import { withSeparator } from './separator'
-import { look as surfaceLook } from './look'
-import { EQ_TICK_MS, ICONS, NO_ICON } from './visualizer'
+import { pad } from './pad'
+import { ICONS, NO_ICON } from './visualizer'
 
 const PANE = 'config'
 // Theme colour of the value in use, as the band's toggles.
 const ACTIVE = 'suggestion'
 const WIDTHS = ['30', '40', '50', '60', '80']
+// Every icon is two cells wide; a fixed region keeps `none` and the others in one column on the desktop too.
+const ICON_CELLS = 4
+// Values per line in the pane: the most that fits a narrow terminal.
+const COLUMNS = 5
 // Example titles for when nothing plays, long enough to show the truncation.
 const SAMPLES = [
   'Last Rendezvous — Fury Weekend',
@@ -24,38 +28,23 @@ const SAMPLES = [
 ]
 // Picked each time the pane opens, so it does not change at every redraw.
 let sample = SAMPLES[0]!
-const BUTTONS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳'].map(surfaceLook('terminal').pad).join('')
+const BUTTONS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳'].map(pad).join('')
 
 type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string }
 type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
 
-// Animation step of the icons, advanced by a timer that runs while the pane is drawn (the icons pane has its own).
-const tick = atom({ plugin: 'jukebox', key: 'panelTick' } as const, 0)
-const CLOSED_AFTER_MS = 2000
-let timer: ReturnType<typeof setInterval> | undefined
-let lastDrawn = 0
-
-function startTicker($: EngineInterface): void {
-  lastDrawn = Date.now()
-  if (timer !== undefined) return
-  timer = setInterval(() => {
-    if (Date.now() - lastDrawn > CLOSED_AFTER_MS) {
-      clearInterval(timer)
-      timer = undefined
-      return
-    }
-    void Promise.resolve(update($, tick, (n) => n + 1)).catch(() => undefined)
-  }, EQ_TICK_MS)
-}
+// Bumped when the settings are read again, so that the pane draws them. The icons move on the surface's own clock
+// (hooks/glyph.tsx): redrawing the pane at every tick made its buttons flicker under the pointer.
+const version = atom({ plugin: 'jukebox', key: 'panel' } as const, 0)
 
 // What the pane draws, read by `load` in the background: a render never waits for a process, so it answers at once
-// and the animation timer (which redraws every tick) shows the new data as soon as it is there.
+// and `version` asks for another draw when the data is there.
 let cache: { now: Current; ids: string[]; label: string } | undefined
 let loading: Promise<void> | undefined
 
 type Run = (a: string[]) => Promise<{ exitCode: number | null; stdout: string; stderr: string }>
 
-function load(run: Run): Promise<void> {
+function load($: EngineInterface, run: Run): Promise<void> {
   loading ??= (async () => {
     try {
       const got = await run(['config', '--json'])
@@ -75,6 +64,7 @@ function load(run: Run): Promise<void> {
         now: JSON.parse(got.stdout),
         ids: listed.exitCode === 0 ? JSON.parse(listed.stdout).players.map((p: { id: string }) => p.id) : [],
       }
+      await update($, version, (n) => n + 1)
     } catch { /* the pane keeps what it had */ } finally {
       loading = undefined
     }
@@ -83,7 +73,6 @@ function load(run: Run): Promise<void> {
 }
 
 export async function openConfigPane($: EngineInterface): Promise<string> {
-  startTicker($)
   cache = undefined // read the track playing now again
   sample = SAMPLES[Math.floor(Math.random() * SAMPLES.length)]!
   await $.ui.open({ id: PANE, title: 'jukebox settings' })
@@ -92,14 +81,14 @@ export async function openConfigPane($: EngineInterface): Promise<string> {
 
 export function registerConfigPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
-    const { Box, Button, Text } = $.ui.resolve(e)
+    const ui = $.ui.resolve(e)
+    const { Box, Button, Text } = ui
     const zik = `${$.plugin.root}/bin/zik`
     const run: Run = (a) => $.process.run(['node', zik, ...a], { timeoutMs: 8000 })
-    lastDrawn = Date.now()
-    const step = await read($, tick)
+    await read($, version)
 
     if (!cache) {
-      void load(run)
+      void load($, run)
       return <Text dimColor>Loading…</Text>
     }
     const { now, ids, label } = cache
@@ -111,7 +100,7 @@ export function registerConfigPane(on: On): void {
       else await run(['config', key, name === r.def ? 'default' : name])
       refresh($)
       await loading // a read begun before the pick may predate it: read again once it ends
-      await load(run)
+      await load($, run)
     }
 
     // The band as it would be drawn: the same layout rules as band.tsx, with a moving icon, on one line.
@@ -121,15 +110,21 @@ export function registerConfigPane(on: On): void {
       placement: now.placement as 'left' | 'center' | 'right' | undefined, players: now.players as 'all' | 'supported' | undefined,
       separator: now.separator as Separator | undefined, name: now.name as NameAlign | undefined,
     })
-    const glyph = look.icon === NO_ICON ? '' : ICONS[look.icon]!(step, true)
+    // VS Code has no Client: the icon stays still there.
+    const Client = 'Client' in ui ? ui.Client : undefined
+    const glyph = (icon: string, key: string, color?: string) => Client
+      // The props are JSON: a colour left undefined would not be.
+      // No width on the Client itself: a fixed width on it wrapped the two glyphs onto two rows. The column's width sits on the Box.
+      ? <Box key={key} width={ICON_CELLS} height={1} flexShrink={0}><Client key={`${key}:c`} height={1} module="./glyph.tsx" props={color ? { icon, playing: true, color } : { icon, playing: true }} /></Box>
+      : <Box key={key} width={ICON_CELLS} height={1} flexShrink={0}><Text color={color}>{ICONS[icon]!(0, true)}</Text></Box>
     const title = (
       <Box key="title" flexGrow={1} flexShrink={1} minWidth={0} gap={1}>
-        {glyph && <Text>{glyph}</Text>}
+        {look.icon !== NO_ICON && glyph(look.icon, 'glyph')}
         <Text wrap="truncate-end">{label}</Text>
       </Box>
     )
     const buttons = <Box key="buttons" flexShrink={0}><Text>{BUTTONS}</Text></Box>
-    const sample = (
+    const previewBand = (
       // Percentages follow the pane's own width, which the viewport's columns overestimate.
       <Box width="100%" justifyContent={JUSTIFY[look.placement]}>
         {withSeparator($.ui.resolve(e), { separator: look.separator, columns: look.width, name: now.player === 'auto' ? ids[0] ?? 'deezer-tui' : now.player, align: look.name, placement: look.placement }, look.buttonsLeft ? [buttons, title] : [title, buttons])}
@@ -161,37 +156,57 @@ export function registerConfigPane(on: On): void {
     ]
     const nameWidth = Math.max(...groups.flatMap((g) => g.rows.map((r) => r.label.length))) + 2
 
-    const value = (r: Row, name: string) => {
+    // A column's width is its longest value, over every row: the options line up as a grid. The width sits on a Box,
+    // not in padding spaces, which the terminal and the desktop do not draw alike. A row wraps by COLUMNS so it keeps its columns.
+    const colWidths = Array.from({ length: COLUMNS }, (_, j) =>
+      Math.max(0, ...groups.flatMap((g) => g.rows.flatMap((r) => r.values.filter((_, i) => (r.stacked ? 0 : i % COLUMNS) === j).map((v) => v.length)))) + 4)
+
+    const value = (r: Row, name: string, j: number) => {
       const active = name === r.current
-      // Visualizer values show their own moving frame; the mark and the colour tell the one in use.
-      const frame = r.key === 'icon' ? `${name === NO_ICON ? '  ' : ICONS[name]!(step, true)} ` : ''
-      return (
-        <Button key={name} label={name} plain onPress={() => apply(r, name)}>
-          <Text color={active ? ACTIVE : undefined}>{`${active ? '●' : '○'} ${frame}${name}${name === r.def ? ' (default)' : ''}  `}</Text>
+      const color = active ? ACTIVE : undefined
+      // `*` right after the name marks the plugin option's value.
+      const tag = name === r.def ? '*' : ''
+      // A key per row: `left` or `none` is a value of several rows, and a Button is found again by its key.
+      const button = (
+        <Button key={`${r.key}:${name}`} label={name} plain onPress={() => apply(r, name)}>
+          <Text color={color}>{active ? `[${name}]` : ` ${name} `}{tag}</Text>
         </Button>
       )
+      if (r.key !== 'icon') return <Box key={`${r.key}:${name}:cell`} width={colWidths[j]} flexShrink={0}>{button}</Box>
+      // A Button holds only text, so a visualizer's moving frame sits after its button, where it keeps the grid's columns.
+      return (
+        <Box key={`${r.key}:${name}:row`} width={colWidths[0]! + ICON_CELLS} flexShrink={0}>
+          <Box width={colWidths[0]} flexShrink={0}>{button}</Box>
+          {name === NO_ICON ? <Box key="blank" width={ICON_CELLS} flexShrink={0} /> : glyph(name, `glyph-${name}`, color)}
+        </Box>
+      )
     }
+    const lines = (r: Row) => r.stacked
+      ? r.values.map((name) => [name])
+      : Array.from({ length: Math.ceil(r.values.length / COLUMNS) }, (_, k) => r.values.slice(k * COLUMNS, (k + 1) * COLUMNS))
 
     return (
       <Box flexDirection="column" paddingX={1}>
         <Box marginBottom={1} flexDirection="column">
           <Text dimColor>Preview</Text>
-          {sample}
+          {previewBand}
         </Box>
         {groups.map((g) => (
           <Box key={g.title} flexDirection="column" marginBottom={1}>
             <Text bold>{g.title}</Text>
             {g.rows.map((r) => (
-              <Box key={r.key} flexWrap="wrap" marginBottom={1}>
+              <Box key={r.key} marginBottom={1}>
                 <Box width={nameWidth} flexShrink={0}><Text dimColor>{r.label}</Text></Box>
-                <Box flexDirection={r.stacked ? 'column' : 'row'} flexWrap="wrap">
-                  {r.values.map((name) => value(r, name))}
+                <Box flexDirection="column">
+                  {lines(r).map((names, k) => (
+                    <Box key={String(k)}>{names.map((name, j) => value(r, name, j))}</Box>
+                  ))}
                 </Box>
               </Box>
             ))}
           </Box>
         ))}
-        <Text dimColor>● in use · (default) is the plugin option: pick it to clear your choice · changes apply at once</Text>
+        <Text dimColor>[ ] in use · * plugin option: pick it to clear your choice · changes apply at once</Text>
       </Box>
     )
   })

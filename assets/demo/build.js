@@ -20,12 +20,24 @@ function configLines(step, cols) {
     const room = width - 15 - 1 - 2 - 1; // what the buttons and the icon leave the title
     const shown = title.length > room ? `${title.slice(0, room - 1)}…` : title;
     const pad = ' '.repeat(cols - width - 2);
-    const value = (name, active, def, extra = '') => [`${active ? '●' : '○'} ${extra}${name}${def ? ' (default)' : ''}  `, active ? 'o' : ''];
-    const row = (label, values, current, def) => [[label.padEnd(12), 'dim'], ...values.map(v => value(v, v === current, v === def))];
+    // As the pane: a column is as wide as its longest value over every row, and a row wraps after five values.
+    const COLUMNS = 5;
+    const rowsOf = [
+        ['auto', 'deezer-tui'], ['shown', 'hidden'], ['all', 'supported'], Object.keys(ICONS),
+        ['30', '40', '50', '60', '80'], ['left', 'center', 'right'], SEPARATORS, ['none', 'left', 'center', 'right'], ['left', 'right'],
+    ];
+    const colWidths = Array.from({ length: COLUMNS }, (_, j) => 4 + Math.max(0, ...rowsOf.flatMap((vs, r) =>
+        vs.filter((_, i) => (r === 3 ? 0 : i % COLUMNS) === j).map(v => v.length))));
+    const cell = (name, active, def, j) => [`${active ? `[${name}]` : ` ${name} `}${def ? '*' : ''}`.padEnd(colWidths[j]), active ? 'o' : ''];
+    const row = (label, values, current, def) => Array.from({ length: Math.ceil(values.length / COLUMNS) }, (_, k) => [
+        [(k ? '' : label).padEnd(12), 'dim'],
+        ...values.slice(k * COLUMNS, (k + 1) * COLUMNS).map((v, j) => cell(v, v === current, v === def, j)),
+    ]);
     const icons = Object.keys(ICONS);
     const visualizer = icons.map((name, i) => [
-        [i ? ' '.repeat(12) : 'Visualizer'.padEnd(12), 'dim'],
-        value(name, name === 'braille', name === 'braille', `${name === 'none' ? '  ' : ICONS[name](step, true)} `),
+        [(i ? '' : 'Visualizer').padEnd(12), 'dim'],
+        cell(name, name === 'braille', name === 'braille', 0),
+        [name === 'none' ? '    ' : ICONS[name](step, true).padEnd(4), name === 'braille' ? 'o' : ''],
     ]);
     const lines = [
         [['  jukebox settings', 'b']], '',
@@ -33,17 +45,17 @@ function configLines(step, cols) {
         [[pad], [`╭${'─'.repeat(18)} deezer-tui ${'─'.repeat(19)}`, 'dim']],
         [[pad], ['│', 'dim'], [' ⏮︎  ⏸︎  ⏭︎  ⤮  ⟳ '], [` ${ICONS.braille(step, true)} ${shown}`]], '',
         [['Player', 'b']],
-        row('Follow', ['auto', 'deezer-tui'], 'auto', 'auto'), '',
-        row('Band', ['shown', 'hidden'], 'shown', 'shown'), '',
-        row('Show', ['all', 'supported'], 'all', 'all'), '',
+        ...row('Follow', ['auto', 'deezer-tui'], 'auto', 'auto'), '',
+        ...row('Band', ['shown', 'hidden'], 'shown', 'shown'), '',
+        ...row('Show', ['all', 'supported'], 'all', 'all'), '',
         [['Look', 'b']],
         ...visualizer, '',
-        row('Width', ['30', '40', '50', '60', '80'], '50', '50'), '',
-        row('Placement', ['left', 'center', 'right'], 'right', 'right'), '',
-        row('Separator', SEPARATORS, 'open', 'open'), '',
-        row('Name', ['none', 'left', 'center', 'right'], 'center', 'center'), '',
-        row('Buttons', ['left', 'right'], 'left', 'left'), '',
-        [['● in use · (default) is the plugin option: pick it to clear your choice ·', 'dim']],
+        ...row('Width', ['30', '40', '50', '60', '80'], '50', '50'), '',
+        ...row('Placement', ['left', 'center', 'right'], 'right', 'right'), '',
+        ...row('Separator', SEPARATORS, 'open', 'open'), '',
+        ...row('Name', ['none', 'left', 'center', 'right'], 'center', 'center'), '',
+        ...row('Buttons', ['left', 'right'], 'left', 'left'), '',
+        [['[ ] in use · * plugin option: pick it to clear your choice ·', 'dim']],
         [['changes apply at once', 'dim']],
     ];
     return lines.map(l => (l === '' ? l : [[' '], ...(typeof l === 'string' ? [[l]] : l)])); // the pane's left margin

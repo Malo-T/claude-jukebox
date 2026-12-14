@@ -8,7 +8,7 @@ export type NowPlaying = { bus: string; title: string; artist: string; isPlaying
 
 declare module 'claude-code' {
   interface PluginState {
-    jukebox: { now: NowPlaying | null; preview: number; panelTick: number }
+    jukebox: { now: NowPlaying | null; preview: number; panel: number }
   }
   // The music agent's answer to a /zik request, as a transcript row.
   interface PluginComponents {
