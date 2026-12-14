@@ -55,7 +55,8 @@ function configLines(step, cols) {
         ...row('Separator', SEPARATORS, 'open', 'open'), '',
         ...row('Name', ['none', 'left', 'center', 'right'], 'center', 'center'), '',
         ...row('Buttons', ['left', 'right'], 'left', 'left'), '',
-        [['[ ] in use · * plugin option: pick it to clear your choice ·', 'dim']],
+        [['[ ] in use', 'dim']],
+        [['* default option: pick it to clear your choice', 'dim']],
         [['changes apply at once', 'dim']],
     ];
     return lines.map(l => (l === '' ? l : [[' '], ...(typeof l === 'string' ? [[l]] : l)])); // the pane's left margin

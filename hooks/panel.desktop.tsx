@@ -98,7 +98,8 @@ export function renderConfigDesktop(ui: ElementTable<'desktop'>, d: DesktopPane)
           ))}
         </Box>
       ))}
-      <Text dimColor>(default): the plugin option, pick it to clear your choice · changes apply at once</Text>
+      <Text dimColor>(default) default option: pick it to clear your choice</Text>
+      <Text dimColor>changes apply at once</Text>
     </Box>
   )
 }

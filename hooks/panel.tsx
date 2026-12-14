@@ -218,7 +218,9 @@ export function registerConfigPane(on: On): void {
             ))}
           </Box>
         ))}
-        <Text dimColor>[ ] in use · * plugin option: pick it to clear your choice · changes apply at once</Text>
+        <Text dimColor>[ ] in use</Text>
+        <Text dimColor>* default option: pick it to clear your choice</Text>
+        <Text dimColor>changes apply at once</Text>
       </Box>
     )
   })
