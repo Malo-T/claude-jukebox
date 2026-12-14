@@ -68,7 +68,7 @@ The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Clau
 ## Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with braille dots so it stays narrow. It freezes
-in a low pose on pause. The `icon` option of `/config` picks the style:
+in a low pose on pause. The `icon` option of `/config` picks the style. On Claude Desktop the band is drawn with SVG instead: vector buttons and an equalizer animated by the page, so `icon` only turns it on (any value) or off (`none`). The styles:
 
 | Value               | Look                                              | Width   |
 |---------------------|---------------------------------------------------|---------|

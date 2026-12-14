@@ -39,4 +39,4 @@ publish a new one, commit it on `assets` and link it by its raw URL.
 Every image is simulated, except the two Claude Desktop screenshots (light and dark theme), so a feature change means rerunning a script instead of
 recording a new session. `node assets/demo/build.js [scene...]` draws them into `assets/` (needs `google-chrome` and
 `ffmpeg`): each scene in `build.js` is a fake session, and `render.js` draws it with the real icon frames of
-`hooks/band.tsx`. `ICON=wave` picks another icon for `band.gif`.
+`hooks/visualizer.ts`. `ICON=wave` picks another icon for `band.gif`.
