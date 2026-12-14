@@ -4,19 +4,21 @@ Play music from Claude. Ask for a playlist in plain words, skip a track with `/z
 above the prompt.
 
 ![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
-<!-- TODO image: replace with a real session: "play my salsa playlist", the music starts, the band appears -->
+
+> 🖼️ **Image (simulated): `assets/hero.gif`.** A session: "play my salsa playlist", the music starts, the band appears.
+> Replaces the band-only gif above.
 
 ## Three ways to control it
 
 **Ask Claude.** "play Black Sabbath's top tracks", "put on my UK Garage playlist", "skip this one". Claude picks the
 right tool, or hands the request to a small `music` agent so it costs almost nothing.
 
-<!-- TODO image: assets/ask.png, a prompt and Claude starting the music -->
+> 🖼️ **Image (simulated): `assets/ask.png`.** A prompt in plain words and Claude starting the music.
 
 **Type `/zik`.** `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery`. These commands run
 instantly, with no model turn.
 
-<!-- TODO image: assets/zik.png, /zik search then /zik play -->
+> 🖼️ **Image (simulated): `assets/zik.png`.** `/zik search -t album discovery`, then `/zik next` and its instant answer.
 
 **Click the band.** The current track, an animated icon and ⏮ ⏯ ⏭, shuffle and repeat buttons sit above the prompt
 and follow the player live.
@@ -31,7 +33,7 @@ and follow the player live.
 The first level needs no setup: start your player and jukebox finds it. Full integration knows the streaming
 service, so Claude can find and start music for you instead of only driving what is already playing.
 
-<!-- TODO image: assets/band-vlc.png, the band driving VLC -->
+> 🖼️ **Image (simulated): `assets/band-vlc.png`.** The band driving VLC, to show a player with no integration.
 
 ## Where it runs
 
@@ -39,7 +41,7 @@ service, so Claude can find and start music for you instead of only driving what
 |:----------------------:|:--------------:|:-----:|:-------:|:---------:|
 | ✅                     | ✅             | ✅    | 🔜      | exploring |
 
-<!-- TODO image: assets/claude-desktop.png, jukebox in Claude Desktop -->
+> 🖼️ **Image (real capture): `assets/claude-desktop.png`.** jukebox playing in Claude Desktop.
 
 jukebox talks to players over D-Bus, so it needs Linux today. [docs/other-platforms.md](docs/other-platforms.md)
 covers the Windows and macOS ports.

@@ -36,5 +36,6 @@ Add an entry to `ICONS` in `hooks/band.tsx` and its name to the options of `icon
 The images in the README live on the orphan `assets` branch, so the history of `main` stays free of binaries. To
 publish a new one, commit it on `assets` and link it by its raw URL.
 
-The band gif is simulated: no player runs. `node assets/demo/band-gif.js` redraws it from the icon frames of
-`hooks/band.tsx` (needs `google-chrome` and `ffmpeg`).
+Every image is simulated, except the Claude Desktop capture: a script under `assets/demo/` draws it, so a feature
+change means rerunning the script instead of recording a new session. `node assets/demo/band-gif.js` redraws the
+band gif from the icon frames of `hooks/band.tsx` (needs `google-chrome` and `ffmpeg`).
