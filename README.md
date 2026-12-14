@@ -3,25 +3,24 @@
 Play music from Claude. Ask for a playlist in plain words, skip a track with `/zik next`, or click the player band
 above the prompt.
 
-![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
-
-> 🖼️ **Image (simulated): `assets/hero.gif`.** A session: "play my salsa playlist", the music starts, the band appears.
-> Replaces the band-only gif above.
+![Asking Claude to play a playlist: Claude calls the jukebox tools, the music starts and the band appears above the prompt](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/hero.gif)
 
 ## Three ways to control it
 
 **Ask Claude.** "play Black Sabbath's top tracks", "put on my UK Garage playlist", "skip this one". Claude picks the
 right tool, or hands the request to a small `music` agent so it costs almost nothing.
 
-> 🖼️ **Image (simulated): `assets/ask.png`.** A prompt in plain words and Claude starting the music.
+![Claude hands "play Black Sabbath's top tracks" to the music agent, and the band shows Paranoid](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/ask.png)
 
 **Type `/zik`.** `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery`. These commands run
 instantly, with no model turn.
 
-> 🖼️ **Image (simulated): `assets/zik.png`.** `/zik search -t album discovery`, then `/zik next` and its instant answer.
+![/zik search, /zik play-id and /zik next with their instant answers](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/zik.png)
 
 **Click the band.** The current track, an animated icon and ⏮ ⏯ ⏭, shuffle and repeat buttons sit above the prompt
 and follow the player live.
+
+![The player band above the prompt: buttons, animated icon, then paused](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band.gif)
 
 ## Works with your player
 
@@ -33,7 +32,7 @@ and follow the player live.
 The first level needs no setup: start your player and jukebox finds it. Full integration knows the streaming
 service, so Claude can find and start music for you instead of only driving what is already playing.
 
-> 🖼️ **Image (simulated): `assets/band-vlc.png`.** The band driving VLC, to show a player with no integration.
+![/zik driving VLC, a player with no integration, and the band showing its track](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/band-vlc.png)
 
 ## Where it runs
 

@@ -1,3 +1,6 @@
 node_modules/
 .claude-plugin/types/
-assets/band.gif
+assets/*.gif
+assets/ask.png
+assets/zik.png
+assets/band-vlc.png
