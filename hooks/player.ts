@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { BandSettings, Loop, NowPlaying } from '../types'
-import { DEFAULT_ICON } from './visualizer'
+import { DEFAULT_ICON, ICONS } from './visualizer'
 
 // State and actions of the player, shared by the terminal and desktop renderings of the band.
 const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
@@ -17,17 +17,32 @@ const MATCHES = [
 export const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 export type Placement = 'left' | 'center' | 'right'
+export const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const satisfies Record<Placement, string>
 // What a rendering needs from the plugin options.
 export type BandOptions = { placement: Placement; buttonsLeft: boolean; width: number }
+
+// What the band draws with: the plugin options, overridden by each `/zik config` pick. Shared with the settings pane's sample.
+export type Resolved = BandOptions & { icon: string; players: 'all' | 'supported' }
+let defaults: Resolved = { icon: DEFAULT_ICON, width: 50, placement: 'right', buttonsLeft: true, players: 'all' }
+export function resolve(picked: BandSettings = {}): Resolved {
+  return {
+    icon: picked.icon && picked.icon in ICONS ? picked.icon : defaults.icon,
+    width: Math.max(20, picked.width ?? defaults.width),
+    placement: picked.placement ?? defaults.placement,
+    buttonsLeft: picked.buttons ? picked.buttons === 'left' : defaults.buttonsLeft,
+    players: picked.players ?? defaults.players,
+  }
+}
 
 // Style picked in the plugin config, read by the icons pane to mark it.
 export let selectedIcon = DEFAULT_ICON
 export function selectIcon(icon: string): void {
   selectedIcon = icon
 }
-export function configure(opts: { supportedOnly: boolean; icon: string }): void {
+export function configure(opts: { supportedOnly: boolean; defaults: Resolved }): void {
   supportedOnly = opts.supportedOnly
-  selectedIcon = opts.icon
+  defaults = opts.defaults
+  selectedIcon = opts.defaults.icon
   watching = false
 }
 

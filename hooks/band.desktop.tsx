@@ -2,11 +2,10 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import * as icon from './desktop-icons'
-import { NEXT_LOOP, send, selectedIcon, setProperty } from './player'
-import type { BandOptions, Placement } from './player'
+import { JUSTIFY, NEXT_LOOP, send, selectedIcon, setProperty } from './player'
+import type { BandOptions } from './player'
 import { NO_ICON } from './visualizer'
 
-const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end' } as const satisfies Record<Placement, string>
 const SIZE = 18
 
 // The band for Claude Desktop: SVG buttons and equalizer, drawn by the page, with no glyph padding or surface clock.
