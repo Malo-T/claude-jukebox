@@ -51,8 +51,8 @@ tint, a space or a frame) goes in `withSeparator()` in `hooks/separator.tsx`.
 The images in the README live on the orphan `assets` branch, so the history of `main` stays free of binaries. To
 publish a new one, commit it on `assets` and link it by its raw URL.
 
-Every image is simulated, except the two Claude Desktop screenshots (light and dark theme), so a feature change means rerunning a script instead of
-recording a new session. `node assets/demo/build.js [scene...]` draws them into `assets/` (needs `google-chrome` and
+Every image is simulated, except the two Claude Desktop ones (light and dark theme), which show the SVG band and are
+not drawn by `build.js`. A feature change therefore means rerunning a script instead of recording a new session. `node assets/demo/build.js [scene...]` draws them into `assets/` (needs `google-chrome` and
 `ffmpeg`): each scene in `build.js` is a fake session, and `render.js` draws it with the real icon frames of
 `hooks/visualizer.ts`. `ICON=wave` picks another icon for `band.gif`. `config.gif` draws the `/zik config` pane, so
 change `configLines()` in `build.js` when a row changes.
