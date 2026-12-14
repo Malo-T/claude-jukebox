@@ -1,23 +1,27 @@
 import type { EngineInterface, On } from 'claude-code'
 
+import { askMusicAgent } from './ask'
 import { refresh, refreshUntilShown } from './band'
 import { openIconsPane } from './icons'
+import { isCommand } from './route'
 
 type Browser = { name: string; command: string; family: string; profiles: { dir: string; name: string }[] }
 type Row = { id: string; installed: boolean; running: boolean; autoLogin: boolean }
 
-// /zik runs the local CLI and shows its output without a model turn.
+// /zik runs the local CLI and shows its output without a model turn; a sentence goes to the music agent.
 export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
+      'Music player: a request in plain language (sent to the music agent), or icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
+    argumentHint: '[command | request]',
   })
 }
 
 export function registerZik(on: On): void {
   on('command.run', { command: 'zik' }, async ($, e) => {
     const args = e.args.trim().split(/\s+/).filter(Boolean)
+    if (!isCommand(args)) return { text: await askMusicAgent($, e.args.trim()), isTextDisplayOnly: true }
     if (args[0] === 'icons') return { text: await openIconsPane($), isTextDisplayOnly: true }
     const zik = `${$.plugin.root}/bin/zik`
     const run = (a: string[], timeoutMs = 15000) => $.process.run(['node', zik, ...a], { timeoutMs })

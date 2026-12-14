@@ -12,7 +12,8 @@ player band above the prompt. It controls any player that speaks MPRIS, and does
   The plugin also ships a `music` agent on Haiku with only the jukebox tools, so Claude can hand such requests to
   a small model instead of answering them itself.
 - Type `/zik` commands for instant control, such as `/zik next`, `/zik vol 40` or `/zik search -t album discovery`.
-  They run without a model turn.
+  They run without a model turn. Anything else after `/zik` goes straight to the `music` agent, for example
+  `/zik mets ma playlist salsa en aléatoire`, and its answer shows in the transcript without waking the session's model.
 - Read the player band above the prompt. It shows the current track, an animated icon and buttons for previous,
   play/pause, next, shuffle and repeat, and it redraws as soon as the track changes.
 
@@ -174,10 +175,16 @@ launches it without a terminal, and `deezer-tui` opens its interface only when y
 |------------|------------------------------------------------------------|
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"   |
 | `/zik`     | `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery` |
+| `/zik` + a sentence | `/zik play some jazz`, `/zik lance ma playlist UK Garage` |
 | Shell      | `zik status`, `zik play-id artist 27 --top`                |
 
 `seek` (also an MCP tool) takes seconds (`90`), a time (`1:30`) or a shift from the current position (`+10`, `-10`), and stays inside the
 track.
+
+`/zik` runs the CLI when the line is one of its commands with the arguments it takes: `/zik play` is the command,
+`/zik play some jazz` a request. A request goes to the `music` agent on Haiku, which runs in the background; its
+answer appears as a row that the session's model never reads. Each request starts a new agent with no memory of the
+last one, so answer its questions with the full request (`/zik play Salsa selection`).
 
 MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.

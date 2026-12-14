@@ -1,5 +1,6 @@
 import type { Register } from 'claude-code'
 
+import { registerAsk } from './ask'
 import { registerBand, watch } from './band'
 import { registerIconsPane } from './icons'
 import { addZikCommand, registerZik } from './zik'
@@ -13,6 +14,7 @@ export const register: Register = (on, options) => {
     return started
   })
   registerZik(on)
+  registerAsk(on)
   registerIconsPane(on)
   registerBand(on, options)
 }

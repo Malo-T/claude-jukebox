@@ -8,4 +8,8 @@ declare module 'claude-code' {
   interface PluginState {
     jukebox: { now: NowPlaying | null; frame: number; preview: number }
   }
+  // The music agent's answer to a /zik request, as a transcript row.
+  interface PluginComponents {
+    jukebox: { reply: { text: string } }
+  }
 }
