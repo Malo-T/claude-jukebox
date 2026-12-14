@@ -2,6 +2,8 @@ import type { EngineInterface, On } from 'claude-code'
 
 import { askMusicAgent } from './ask'
 import { refresh, refreshUntilShown } from './band'
+import { configMenu } from './config'
+import { openConfigPane } from './panel'
 import { openIconsPane } from './icons'
 import { pick } from './pick'
 import { isCommand } from './route'
@@ -14,7 +16,7 @@ export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: a request in plain language (sent to the music agent), or icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
+      'Music player: a request in plain language (sent to the music agent), or config (settings pane; config menu for dialogs), icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
     argumentHint: '[command | request]',
   })
 }
@@ -27,12 +29,16 @@ export function registerZik(on: On): void {
     const zik = `${$.plugin.root}/bin/zik`
     const run = (a: string[], timeoutMs = 15000) => $.process.run(['node', zik, ...a], { timeoutMs })
 
+    // `/zik config` alone opens the settings pane, `/zik config menu` the same as dialogs; with other arguments it goes to the CLI (`/zik config width 60`).
+    if (args[0] === 'config' && args.length === 1) return { text: await openConfigPane($), isTextDisplayOnly: true }
+    if (args[0] === 'config' && args.length === 2 && args[1] === 'menu') return { text: await configMenu($, run), isTextDisplayOnly: true }
+
     // `/zik login` alone is guided with dialogs; with arguments it goes to the CLI as is.
     if (args.length === 1 && args[0] === 'login') return { text: await guidedLogin($, run), isTextDisplayOnly: true }
 
     const { exitCode, stdout, stderr } = await run(args.length ? args : ['status'])
     // These change what the band shows: redraw it now rather than at the next signal.
-    if (['use', 'hide', 'show'].includes(args[0] ?? '') || (args[0] === 'player' && args[1] === 'use')) refresh($)
+    if (['use', 'hide', 'show', 'config'].includes(args[0] ?? '') || (args[0] === 'player' && args[1] === 'use')) refresh($)
     // A start shows the band, then follows until a track is loaded; play only follows (it may start the default player).
     const start = args[0] === 'player' && args[1] === 'start'
     if (exitCode === 0 && (start || args[0] === 'play')) {

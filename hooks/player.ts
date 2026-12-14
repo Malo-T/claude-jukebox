@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
-import type { Loop, NowPlaying } from '../types'
+import type { BandSettings, Loop, NowPlaying } from '../types'
 import { DEFAULT_ICON } from './visualizer'
 
 // State and actions of the player, shared by the terminal and desktop renderings of the band.
@@ -22,6 +22,9 @@ export type BandOptions = { placement: Placement; buttonsLeft: boolean; width: n
 
 // Style picked in the plugin config, read by the icons pane to mark it.
 export let selectedIcon = DEFAULT_ICON
+export function selectIcon(icon: string): void {
+  selectedIcon = icon
+}
 export function configure(opts: { supportedOnly: boolean; icon: string }): void {
   supportedOnly = opts.supportedOnly
   selectedIcon = opts.icon
@@ -34,7 +37,7 @@ let queue: Promise<void> = Promise.resolve()
 let lastRefresh = 0
 // The `players` option: 'supported' keeps the band to the players jukebox has a service for.
 let supportedOnly = false
-type Listing = { hidden: boolean; target: string | null; players: { id: string; bus: string; generic: boolean }[] }
+type Listing = { hidden: boolean; target: string | null; band?: BandSettings; players: { id: string; bus: string; generic: boolean }[] }
 
 async function getProperty($: EngineInterface, bus: string, name: string): Promise<any> {
   const { exitCode, stdout } = await $.process.run(
@@ -90,7 +93,7 @@ async function readPlayers($: EngineInterface): Promise<NowPlaying | null> {
   if (!listing || listing.hidden) return null
   const all = await Promise.all(listing.players.map(async p => ({ id: p.id, now: await readPlayer($, p.bus).catch(() => null) })))
   const chosen = all.find(p => p.id === listing.target && p.now) ?? all.find(p => p.now?.isPlaying) ?? all.find(p => p.now)
-  return chosen?.now ?? null
+  return chosen?.now ? { ...chosen.now, band: listing.band ?? {} } : null
 }
 
 // The scan of the state library reads an atom only in the module that declares it.

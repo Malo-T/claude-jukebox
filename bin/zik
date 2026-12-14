@@ -16,6 +16,7 @@ const USAGE = `usage: zik <command>
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   hide | show                 hide or show the player band
+  config [key [value|default]]  the band settings (icon, width, placement, buttons, players); /zik config opens a menu
   player <command>            the player itself:
     show                      bring its window up
     use [player|auto]         drive and show this player, or go back to the automatic choice (no argument: show it)
@@ -32,7 +33,7 @@ JUKEBOX_PLAYER=deezer-desktop|deezer-tui|<any MPRIS bus name> picks the player; 
 
 const COMMANDS = [
     'status', 'toggle', 'play', 'pause', 'next', 'prev', 'seek', 'vol', 'shuffle', 'search', 'playlists', 'play-id',
-    'hide', 'show', 'login', 'tray', 'doctor',
+    'hide', 'show', 'config', 'login', 'tray', 'doctor',
     'player show', 'player use', 'player list', 'player start', 'player quit',
 ];
 
@@ -154,6 +155,21 @@ async function main(argv) {
         case 'hide': case 'show':
             player.setHidden(cmd === 'hide');
             return console.log(cmd === 'hide' ? 'band hidden: `zik show` brings it back' : 'band shown');
+        case 'config': {
+            const settings = require(path.join(__dirname, '..', 'lib', 'settings.js'));
+            const [key, value] = rest.filter(a => a !== '--json');
+            if (key !== undefined && value !== undefined) {
+                settings.set(key, value);
+                return console.log(`${key} ${value === 'default' ? 'back to the plugin option' : `= ${value}`}`);
+            }
+            const set = settings.load();
+            const hidden = require(path.join(__dirname, '..', 'lib', 'prefs.js')).load().hidden === true;
+            const rows = { player: player.target() ?? 'auto', band: hidden ? 'hidden' : 'shown', ...Object.fromEntries(settings.KEYS.map(k => [k, set[k]])) };
+            if (rest.includes('--json')) return console.log(JSON.stringify(key === undefined ? rows : { [key]: rows[key] }));
+            if (key !== undefined && !(key in rows)) throw new Error(`unknown setting ${key} (${Object.keys(rows).join(', ')})`);
+            for (const [k, v] of Object.entries(rows)) if (key === undefined || key === k) console.log(`${k.padEnd(10)} ${v ?? 'default (plugin option)'}`);
+            return;
+        }
         case 'player use': {
             if (rest[0] === undefined) {
                 const t = player.target();
