@@ -1,7 +1,8 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import { EQ_TICK_MS, ICONS, selectedIcon } from './band'
+import { selectedIcon } from './band'
+import { EQ_TICK_MS, ICONS } from './visualizer'
 
 const PANE = 'icons'
 // The pane redraws every tick while open; no redraw for this long means it was closed.

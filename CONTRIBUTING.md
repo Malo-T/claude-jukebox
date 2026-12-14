@@ -29,7 +29,7 @@ the band finds its players on the bus by itself.
 
 ## Adding a playing icon
 
-Add an entry to `ICONS` in `hooks/band.tsx` and its name to the options of `icon` in `.claude-plugin/plugin.json`.
+Add an entry to `ICONS` in `hooks/visualizer.ts` and its name to the options of `icon` in `.claude-plugin/plugin.json`.
 
 ## Images
 
