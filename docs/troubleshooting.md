@@ -1,0 +1,11 @@
+# Troubleshooting
+
+Start with `zik doctor` (or `/zik doctor`): it checks each player's launcher and whether the player answers.
+
+| Symptom | What to do |
+|---------|------------|
+| "No player is running" | `zik play` starts the default player; `zik player start` does the same by hand. `zik doctor` lists which are installed. |
+| The band is empty | No player has a track loaded, or you ran `zik hide` (`zik show` brings it back), or the player is a browser (see [Per-machine file](configuration.md#per-machine-file)). |
+| A command reaches the wrong player | `zik player list` shows what is on the bus; `zik player use <player>` fixes the target. |
+| `zik doctor` reports a player that is not signed in | `zik login <player>`, see [Sign in](deezer.md#sign-in). |
+| `zik` stops with a Linux-only message | jukebox runs on Linux only for now, see [Other platforms](other-platforms.md). |
