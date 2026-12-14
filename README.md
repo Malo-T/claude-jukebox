@@ -128,6 +128,7 @@ ln -s "$PWD/local/deezer-native" ~/.local/bin/deezer-native
 ```sh
 npm install                               # MCP SDK, dbus-next
 ln -s "$PWD/bin/zik" ~/.local/bin/zik
+zik help                                  # every command (also in Claude Code: /zik help)
 zik doctor                                # launcher found? player running? signed in?
 zik player start [deezer-desktop|deezer-tui]   # launch a player (default: deezer-tui, as a background daemon)
 zik player quit                                # close the active player (the deezer-tui daemon stops too)

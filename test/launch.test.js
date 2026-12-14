@@ -81,3 +81,12 @@ test('an unknown command is refused with the command it looks like', () => {
     assert.match(run('nonsense').stderr, /unknown command nonsense\. Run zik alone for the list/);
     assert.equal(run('start').status, 2);
 });
+
+test('help, --help and -h print the usage and succeed', () => {
+    const run = (...args) => spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'zik'), ...args], { encoding: 'utf8' });
+    for (const flag of ['help', '--help', '-h']) {
+        const out = run(flag);
+        assert.equal(out.status, 0);
+        assert.match(out.stdout, /^usage: zik <command>/);
+    }
+});

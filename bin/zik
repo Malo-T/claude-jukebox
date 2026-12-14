@@ -26,6 +26,7 @@ const USAGE = `usage: zik <command>
                               log a player in with a Deezer link or arl token
   tray                        tray icon while the deezer-tui daemon runs (stays in the foreground)
   doctor                      check each player's launcher and whether it answers
+  help                        this list (also --help, -h)
 
 JUKEBOX_PLAYER=deezer-desktop|deezer-tui|<any MPRIS bus name> picks the player; by default the running one.`;
 
@@ -146,6 +147,8 @@ async function main(argv) {
             process.exitCode = found ? 0 : 1;
             return;
         }
+        case 'help': case '--help': case '-h':
+            return console.log(USAGE);
         case 'player show':
             return player.raise();
         case 'hide': case 'show':
