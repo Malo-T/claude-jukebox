@@ -3,6 +3,7 @@ import type { EngineInterface, On } from 'claude-code'
 import { askMusicAgent } from './ask'
 import { refresh, refreshUntilShown } from './band'
 import { openIconsPane } from './icons'
+import { pick } from './pick'
 import { isCommand } from './route'
 
 type Browser = { name: string; command: string; family: string; profiles: { dir: string; name: string }[] }
@@ -89,21 +90,6 @@ async function guidedLogin($: EngineInterface, run: Run): Promise<string> {
     out = (result.stdout + result.stderr).trim()
   }
   return out || (result.exitCode === 0 ? 'ok' : `zik exited with ${result.exitCode}`)
-}
-
-// ui.ask takes 2 to 4 options: longer lists are paged, the last slot of a page being "More…".
-async function pick($: EngineInterface, title: string, labels: string[]): Promise<string | undefined> {
-  const more = 'More…'
-  let rest = labels
-  while (rest.length > 4) {
-    const page = rest.slice(0, 3)
-    const answer = await $.ui.ask(title, [...page, more])
-    if (answer !== more) return page.includes(answer as string) ? (answer as string) : undefined
-    rest = rest.slice(3)
-  }
-  if (rest.length === 1) return rest[0]
-  const answer = await $.ui.ask(title, rest)
-  return rest.includes(answer as string) ? (answer as string) : undefined
 }
 
 // Returns the flags of the login command that select the browser ([] keeps the configured one), or undefined if cancelled.

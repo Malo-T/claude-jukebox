@@ -183,8 +183,8 @@ track.
 
 `/zik` runs the CLI when the line is one of its commands with the arguments it takes: `/zik play` is the command,
 `/zik play some jazz` a request. A request goes to the `music` agent on Haiku, which runs in the background; its
-answer appears as a row that the session's model never reads. Each request starts a new agent with no memory of the
-last one, so answer its questions with the full request (`/zik play Salsa selection`).
+answer appears as a row that the session's model never reads. When the agent asks you to choose ("salsa" matches two
+playlists), a dialog lists the titles, and the agent plays the one you pick.
 
 MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
 `my_playlists`, `play`.
