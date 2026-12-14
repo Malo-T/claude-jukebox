@@ -24,7 +24,7 @@ function tool(name, description, inputSchema, run) {
 
 const settle = ms => new Promise(r => setTimeout(r, ms));
 
-tool('status', 'Current track, artist, album, play state, position, volume, shuffle and repeat, which player app is driven (deezer-desktop, deezer-tui, or another MPRIS player), and its capabilities: 'transport' only for a generic player, plus 'playlists' and 'play' for a supported one.', {},
+tool('status', 'Current track, artist, album, play state, position, volume, shuffle and repeat, which player app is driven (deezer-desktop, deezer-tui, or another MPRIS player), and its capabilities: "transport" only for a generic player, plus "playlists" and "play" for a supported one.', {},
     () => player.status());
 
 tool('playback', 'Control playback: toggle play/pause, play, pause, next or previous track. Returns the resulting status.',
