@@ -13,7 +13,8 @@ right tool, or hands the request to a small `music` agent so it costs almost not
 ![Claude hands "play Black Sabbath's top tracks" to the music agent, and the band shows Paranoid](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/ask.png)
 
 **Type `/zik`.** `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery`. These commands run
-instantly, with no model turn.
+instantly, with no model turn. Add a sentence instead, `/zik play some jazz`, and the `music` agent handles it in the
+background without waking your session's model.
 
 ![/zik search, /zik play-id and /zik next with their instant answers](https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/zik.png)
 

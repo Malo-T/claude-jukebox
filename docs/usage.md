@@ -4,6 +4,7 @@
 |------------|--------------------------------------------------------------------------------|
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"                      |
 | `/zik`     | `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery` |
+| `/zik` + a sentence | `/zik play some jazz`, `/zik lance ma playlist UK Garage`         |
 | Shell      | `zik status`, `zik play-id artist 27 --top`                                    |
 
 `zik help` (or `/zik help`) lists every command.
@@ -13,6 +14,11 @@
 Claude calls the MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`, `my_playlists`, `play`.
 The plugin also ships a `music` agent on Haiku with only these tools, so Claude can hand such requests to a small
 model instead of answering them itself.
+
+`/zik` runs the CLI when the line is one of its commands with the arguments it takes: `/zik play` is the command,
+`/zik play some jazz` a request. A request goes to the `music` agent on Haiku, which runs in the background; its
+answer appears as a row that the session's model never reads. When the agent asks you to choose ("salsa" matches two
+playlists), a dialog lists the titles, and the agent plays the one you pick.
 
 `seek` takes seconds (`90`), a time (`1:30`) or a shift from the current position (`+10`, `-10`), and stays inside
 the track.
