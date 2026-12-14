@@ -40,7 +40,10 @@ service, so Claude can find and start music for you instead of only driving what
 |:----------------------:|:--------------:|:-----:|:-------:|:---------:|
 | ✅                     | ✅             | ✅    | 🔜      | exploring |
 
-> 🖼️ **Image (real capture): `assets/claude-desktop.png`.** jukebox playing in Claude Desktop.
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/claude-desktop-dark.png">
+  <img alt="The jukebox band above the prompt in Claude Desktop" src="https://raw.githubusercontent.com/Malo-T/claude-jukebox/assets/claude-desktop-light.png">
+</picture>
 
 jukebox talks to players over D-Bus, so it needs Linux today. [docs/other-platforms.md](docs/other-platforms.md)
 covers the Windows and macOS ports.
