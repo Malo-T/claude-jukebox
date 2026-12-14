@@ -1,6 +1,6 @@
 import type { EngineInterface, On } from 'claude-code'
 
-import { refresh } from './band'
+import { refresh, refreshUntilShown } from './band'
 import { openIconsPane } from './icons'
 
 type Browser = { name: string; command: string; family: string; profiles: { dir: string; name: string }[] }
@@ -28,6 +28,11 @@ export function registerZik(on: On): void {
     const { exitCode, stdout, stderr } = await run(args.length ? args : ['status'])
     // These change what the band shows: redraw it now rather than at the next signal.
     if (['use', 'hide', 'show'].includes(args[0] ?? '') || (args[0] === 'player' && args[1] === 'use')) refresh($)
+    // A start shows the band, then follows until a track is loaded; play only follows (it may start the default player).
+    const start = args[0] === 'player' && args[1] === 'start'
+    if (exitCode === 0 && (start || args[0] === 'play')) {
+      void (start ? run(['show']) : Promise.resolve()).then(() => refreshUntilShown($)).catch(() => undefined)
+    }
     const out = (stdout + stderr).trim() || (exitCode === 0 ? 'ok' : `zik exited with ${exitCode}`)
     return { text: out, isTextDisplayOnly: true }
   })

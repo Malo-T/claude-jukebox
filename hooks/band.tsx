@@ -198,6 +198,17 @@ export function refresh($: EngineInterface): void {
   }).catch(() => undefined)
 }
 
+// After a player start: poll until a track is loaded, so the band previews what is about to play.
+export async function refreshUntilShown($: EngineInterface, maxMs = 20000): Promise<void> {
+  const end = Date.now() + maxMs
+  while (Date.now() < end) {
+    refresh($)
+    await queue
+    if ((await read($, now)) !== null) return
+    await new Promise(r => setTimeout(r, 1000))
+  }
+}
+
 export function watch($: EngineInterface): void {
   if (watching) return
   watching = true
