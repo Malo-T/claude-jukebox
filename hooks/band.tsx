@@ -16,7 +16,6 @@ const MATCHES = [
 ]
 // Five one-cell glyphs padded to three cells each, for a wider click target.
 // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
-const BUTTONS_COLUMNS = 15
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 export const EQ_TICK_MS = 160
@@ -282,7 +281,7 @@ export function registerBand(on: On, options: PluginOptions): void {
     const label = track.artist ? `${track.title} — ${track.artist}` : track.title
 
     const buttons = (
-      <Box key="buttons" flexShrink={0} width={BUTTONS_COLUMNS}>
+      <Box key="buttons" flexShrink={0}>
         <Button key="prev" label=" ⏮︎ " plain onPress={() => send($, track.bus, 'Previous')} />
         <Button key="toggle" label={track.isPlaying ? ' ⏸︎ ' : ' ▶︎ '} plain onPress={() => send($, track.bus, 'PlayPause')} />
         <Button key="next" label=" ⏭︎ " plain onPress={() => send($, track.bus, 'Next')} />
@@ -292,7 +291,7 @@ export function registerBand(on: On, options: PluginOptions): void {
       </Box>
     )
     const title = (
-      <Box key="title" flexShrink={0} width={columns - BUTTONS_COLUMNS - 1}>
+      <Box key="title" flexGrow={1} flexShrink={1} minWidth={0}>
         <Text dimColor={!track.isPlaying} wrap="truncate-end">
           {glyph}{glyph && ' '}{label}
         </Text>
