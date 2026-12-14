@@ -1,8 +1,10 @@
 import type { On, PluginOptions } from 'claude-code'
 
 import { renderDesktop } from './band.desktop'
+import { ACCENTS, DEFAULT_ACCENT, DEFAULT_SIZE, SIZES } from './desktop-icons'
+import type { Accent, Size } from './desktop-icons'
 import { renderTerminal } from './band.terminal'
-import { configure, readNow, refresh, resolve, retryWhenEmpty, selectIcon, watch } from './player'
+import { NEXT_LOOP, configure, readNow, refresh, resolve, retryWhenEmpty, selectIcon, send, setProperty, watch } from './player'
 import type { Placement } from './player'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
@@ -26,6 +28,9 @@ export function registerBand(on: On, options: PluginOptions): void {
       players: supportedOnly ? 'supported' : 'all',
       separator: (SEPARATORS.includes(String(options.separator) as Separator) ? options.separator : 'open') as Separator,
       name: (NAMES.includes(String(options.separatorName) as NameAlign) ? options.separatorName : 'center') as NameAlign,
+      equalizer: options.equalizer !== 'off',
+      size: (String(options.size) in SIZES ? options.size : DEFAULT_SIZE) as Size,
+      accent: (String(options.accent) in ACCENTS ? options.accent : DEFAULT_ACCENT) as Accent,
     },
   })
 
@@ -47,6 +52,11 @@ export function registerBand(on: On, options: PluginOptions): void {
     const layout = resolve(track.band)
     selectIcon(layout.icon)
     // Only Claude Desktop gets the SVG band; the terminal, VS Code and mobile keep the text one.
-    return e.surface === 'desktop' ? renderDesktop($, e, track, layout) : renderTerminal($, e, track, layout)
+    if (e.surface !== 'desktop') return renderTerminal($, e, track, layout)
+    return renderDesktop($.ui.resolve(e), e.props.bodyColumns, track, layout, {
+      press: method => send($, track.bus, method),
+      shuffle: () => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled)),
+      repeat: () => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop]),
+    })
   })
 }

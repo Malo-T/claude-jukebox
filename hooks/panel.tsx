@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import { JUSTIFY, refresh, resolve } from './band'
+import { renderConfigDesktop } from './panel.desktop'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
 import { withSeparator } from './separator'
@@ -30,8 +31,8 @@ const SAMPLES = [
 let sample = SAMPLES[0]!
 const BUTTONS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳'].map(pad).join('')
 
-type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string }
-type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
+export type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string; equalizer?: string; size?: string; accent?: string }
+export type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
 
 // Bumped when the settings are read again, so that the pane draws them. The icons move on the surface's own clock
 // (hooks/glyph.tsx): redrawing the pane at every tick made its buttons flicker under the pointer.
@@ -93,14 +94,22 @@ export function registerConfigPane(on: On): void {
     }
     const { now, ids, label } = cache
 
+    // One write, then one redraw: the pick is folded into the cache instead of reading every setting and the player
+    // list again, which redrew the pane two or three times and restarted the preview's animation each time.
     const apply = async (r: Row, name: string): Promise<void> => {
       const { key } = r
       if (key === 'player') await run(['player', 'use', name])
       else if (key === 'band') await run([name === 'hidden' ? 'hide' : 'show'])
       else await run(['config', key, name === r.def ? 'default' : name])
+      if (cache) {
+        const next: Record<string, unknown> = { ...cache.now }
+        if (key === 'player' || key === 'band') next[key] = name
+        else if (name === r.def) delete next[key]
+        else next[key] = key === 'width' ? Number(name) : name
+        cache = { ...cache, now: next as Current }
+      }
       refresh($)
-      await loading // a read begun before the pick may predate it: read again once it ends
-      await load($, run)
+      await update($, version, (n) => n + 1)
     }
 
     // The band as it would be drawn: the same layout rules as band.tsx, with a moving icon, on one line.
@@ -109,7 +118,10 @@ export function registerConfigPane(on: On): void {
       icon: now.icon, width: now.width, buttons: now.buttons as 'left' | 'right' | undefined,
       placement: now.placement as 'left' | 'center' | 'right' | undefined, players: now.players as 'all' | 'supported' | undefined,
       separator: now.separator as Separator | undefined, name: now.name as NameAlign | undefined,
+      equalizer: now.equalizer as 'on' | 'off' | undefined, size: now.size as 'small' | 'medium' | 'large' | undefined, accent: now.accent,
     })
+    // Claude Desktop has its own pane: other options, and the SVG band as the preview.
+    if (e.surface === 'desktop') return renderConfigDesktop($.ui.resolve(e), { now, look, base, ids, label, apply })
     // VS Code has no Client: the icon stays still there.
     const Client = 'Client' in ui ? ui.Client : undefined
     const glyph = (icon: string, key: string, color?: string) => Client

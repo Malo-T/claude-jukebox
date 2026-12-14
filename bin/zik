@@ -16,7 +16,7 @@ const USAGE = `usage: zik <command>
   play-id <track|album|playlist|artist> <id> [--top]
                               --top: an artist's top tracks instead of their mix
   hide | show                 hide or show the player band
-  config [key [value|default]]  the band settings (icon, width, placement, buttons, players); /zik config opens a menu
+  config [key [value|default]]  the band settings (icon, width, placement, buttons, players, separator, name, and equalizer, size, accent on the desktop); /zik config opens a menu
   player <command>            the player itself:
     show                      bring its window up
     use [player|auto]         drive and show this player, or go back to the automatic choice (no argument: show it)

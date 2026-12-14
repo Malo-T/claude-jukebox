@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface } from 'claude-code'
 
 import type { BandSettings, Loop, NowPlaying } from '../types'
+import { ACCENTS, DEFAULT_ACCENT, DEFAULT_SIZE, SIZES } from './desktop-icons'
+import type { Accent, Size } from './desktop-icons'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Placement, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
@@ -24,8 +26,8 @@ export const JUSTIFY = { left: 'flex-start', center: 'center', right: 'flex-end'
 export type BandOptions = { placement: Placement; buttonsLeft: boolean; width: number }
 
 // What the band draws with: the plugin options, overridden by each `/zik config` pick. Shared with the settings pane's sample.
-export type Resolved = BandOptions & { icon: string; players: 'all' | 'supported'; separator: Separator; name: NameAlign }
-let defaults: Resolved = { icon: DEFAULT_ICON, width: 50, placement: 'right', buttonsLeft: true, players: 'all', separator: 'open', name: 'center' }
+export type Resolved = BandOptions & { icon: string; players: 'all' | 'supported'; separator: Separator; name: NameAlign; equalizer: boolean; size: Size; accent: Accent }
+let defaults: Resolved = { icon: DEFAULT_ICON, width: 50, placement: 'right', buttonsLeft: true, players: 'all', separator: 'open', name: 'center', equalizer: true, size: DEFAULT_SIZE, accent: DEFAULT_ACCENT }
 export function resolve(picked: BandSettings = {}): Resolved {
   return {
     icon: picked.icon && picked.icon in ICONS ? picked.icon : defaults.icon,
@@ -35,6 +37,9 @@ export function resolve(picked: BandSettings = {}): Resolved {
     players: picked.players ?? defaults.players,
     separator: SEPARATORS.includes(picked.separator as Separator) ? (picked.separator as Separator) : defaults.separator,
     name: NAMES.includes(picked.name as NameAlign) ? (picked.name as NameAlign) : defaults.name,
+    equalizer: picked.equalizer ? picked.equalizer === 'on' : defaults.equalizer,
+    size: picked.size && picked.size in SIZES ? picked.size : defaults.size,
+    accent: picked.accent && picked.accent in ACCENTS ? (picked.accent as Accent) : defaults.accent,
   }
 }
 

@@ -59,3 +59,12 @@ test('separator takes every style of the list, and name takes a position', () =>
     for (const v of settings.NAMES) assert.equal(settings.set('name', v), v);
     assert.throws(() => settings.set('name', 'on'), /none, left, center, right/);
 });
+
+test('the desktop settings take their own values', () => {
+    settings.set('accent', 'green');
+    settings.set('size', 'large');
+    settings.set('equalizer', 'off');
+    assert.deepEqual(settings.load(), { accent: 'green', size: 'large', equalizer: 'off' });
+    assert.throws(() => settings.set('accent', 'purple'), /blue/);
+    assert.throws(() => settings.set('size', 'huge'), /small/);
+});

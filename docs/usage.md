@@ -74,7 +74,7 @@ The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Clau
 ## Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with braille dots so it stays narrow. It freezes
-in a low pose on pause. The `icon` option of `/config` picks the style. On Claude Desktop the equalizer is an SVG, so `icon` only switches it on (any value) or off (`none`). The styles for the terminal:
+in a low pose on pause. The `icon` option of `/config` picks the style. Claude Desktop draws an SVG equalizer instead, set with `equalizer`, `size` and `accent` (see [the desktop pane](configuration.md#on-claude-desktop)). The styles for the terminal:
 
 | Value               | Look                                              | Width   |
 |---------------------|---------------------------------------------------|---------|

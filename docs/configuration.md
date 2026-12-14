@@ -16,6 +16,9 @@ Open `/config` in Claude Code and pick `jukebox`:
 | `width`     | number of columns                             | `50`      | fixed width, longer titles are cut; capped at the terminal's width |
 | `icon`      | `braille`, `mirror`, `scroll`, `wave`, `none` | `braille` | animated icon before the title, see [Playing icon](usage.md#playing-icon) |
 | `players`   | `all`, `supported`                            | `all`     | `all` shows any MPRIS player with a track loaded; `supported` only the Deezer players |
+| `equalizer` | `on`, `off` | `on` | Claude Desktop only: the animated equalizer before the title |
+| `size` | `small`, `medium`, `large` | `medium` | Claude Desktop only: size of the button icons |
+| `accent` | `blue`, `green`, `orange`, `pink`, `text` | `blue` | Claude Desktop only: colour of the toggles that are on and of the equalizer; `text` follows the text colour |
 
 ## Separators
 
@@ -58,6 +61,21 @@ each visualizer. It uses the track playing now as its title, or one of a few exa
 
 The value in use is in brackets and coloured. The plugin option's value carries a `*`: picking it clears your choice from the
 file, so the option applies again. A pick wins over the plugin option until you clear it.
+
+### On Claude Desktop
+
+Claude Desktop opens its own pane, with the same storage as the terminal's. The preview is the real SVG band, lit up so
+every state shows (playing, shuffle on, repeat one). The visualizer, the separator and its name do not apply to the
+desktop band, so the pane leaves them out and adds three rows:
+
+| Row | Values | Effect |
+|-----------|--------------------------------------------|-------------------------------|
+| Equalizer | `on`, `off` | the `equalizer` option |
+| Icon size | `small`, `medium`, `large` | the `size` option |
+| Accent | `blue`, `green`, `orange`, `pink`, `text` | the `accent` option |
+
+The other rows (follow, band, show, placement, buttons, width) offer the same values as in the terminal. Each setting is a
+menu showing the value in use, and the plugin option's value is marked `(default)`: pick it to clear your choice.
 
 Each row has a command for a shell or a script:
 
