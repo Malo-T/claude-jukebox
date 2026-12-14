@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On, PluginOptions } from 'claude-code'
 
 import type { Loop, NowPlaying } from '../types'
+import { look } from './look'
 import { DEFAULT_ICON, ICONS, NO_ICON } from './visualizer'
 
 const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
@@ -13,8 +14,9 @@ const MATCHES = [
   `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
   `type='signal',member='NameOwnerChanged',arg0namespace='org.mpris.MediaPlayer2'`,
 ]
-// Five one-cell glyphs padded to three cells each, for a wider click target.
 // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
+// Theme colour of a toggle that is on: dim means off, and the hover alone shows full strength, so it could not tell the two apart.
+const ACTIVE = 'suggestion'
 const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 // Style picked in the plugin config, read by the icons pane to mark it.
@@ -174,6 +176,7 @@ export function registerBand(on: On, options: PluginOptions): void {
 
     const ui = $.ui.resolve(e)
     const { Box, Button, Text } = ui
+    const here = look(e.surface)
     // VS Code has no Client: the icon stays still there.
     const Client = 'Client' in ui ? ui.Client : undefined
     const columns = Math.min(width, e.props.bodyColumns)
@@ -181,12 +184,16 @@ export function registerBand(on: On, options: PluginOptions): void {
 
     const buttons = (
       <Box key="buttons" flexShrink={0}>
-        <Button key="prev" label=" ⏮︎ " plain onPress={() => send($, track.bus, 'Previous')} />
-        <Button key="toggle" label={track.isPlaying ? ' ⏸︎ ' : ' ▶︎ '} plain onPress={() => send($, track.bus, 'PlayPause')} />
-        <Button key="next" label=" ⏭︎ " plain onPress={() => send($, track.bus, 'Next')} />
-        <Button key="shuffle" label=" ⤮ " plain dimColor={!track.isShuffled} onPress={() => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled))} />
-        <Button key="repeat" label={track.loop === 'Track' ? ' ⟳¹' : ' ⟳ '} plain dimColor={track.loop === 'None'}
-          onPress={() => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop])} />
+        <Button key="prev" label={here.pad('⏮︎')} plain onPress={() => send($, track.bus, 'Previous')} />
+        <Button key="toggle" label={here.pad(track.isPlaying ? '⏸︎' : '▶︎')} plain onPress={() => send($, track.bus, 'PlayPause')} />
+        <Button key="next" label={here.pad('⏭︎')} plain onPress={() => send($, track.bus, 'Next')} />
+        <Button key="shuffle" label="shuffle" plain dimColor={!track.isShuffled} onPress={() => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled))}>
+          <Text color={track.isShuffled ? ACTIVE : undefined}>{here.padShuffle('⤮')}</Text>
+        </Button>
+        <Button key="repeat" label="repeat" plain dimColor={track.loop === 'None'}
+          onPress={() => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop])}>
+          <Text color={track.loop === 'None' ? undefined : ACTIVE}>{here.pad(track.loop === 'Track' ? '⟳¹' : '⟳')}</Text>
+        </Button>
       </Box>
     )
     const title = (
