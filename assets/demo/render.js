@@ -6,8 +6,8 @@ const crypto = require('crypto');
 const { execFileSync } = require('child_process');
 const { stripTypeScriptTypes } = require('module');
 
-// The band's real icon frames, taken from hooks/band.tsx.
-const src = fs.readFileSync(path.join(__dirname, '../../hooks/band.tsx'), 'utf8');
+// The band's real icon frames, taken from hooks/visualizer.ts.
+const src = fs.readFileSync(path.join(__dirname, '../../hooks/visualizer.ts'), 'utf8');
 const code = stripTypeScriptTypes(
     src.slice(src.indexOf('type IconFrame'), src.indexOf('export const DEFAULT_ICON')).replace(/^export /gm, ''));
 const { ICONS } = new Function(`${code}; return { ICONS }`)();

@@ -38,7 +38,11 @@ status read, and what you played on the Deezer website or another device is not 
 ## The band
 
 The band draws the current track above the prompt, with ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS
-signals, so it redraws as soon as the track or a mode changes. Deezer ignores the repeat button on a Flow or a mix.
+signals, so it redraws as soon as the track or a mode changes. Repeat cycles off, playlist, then track (shown as a
+repeat icon with a 1). Deezer ignores the repeat button on a Flow or a mix.
+
+Claude Code draws the band with its own tools on each surface. The terminal, VS Code and mobile get text cells. Claude
+Desktop gets SVG buttons and equalizer, which the page animates by itself.
 [Configuration](configuration.md#plugin-options) covers its placement, buttons and width.
 
 The band appears by itself when any MPRIS player has a track loaded, playing or paused, and goes away when the player
@@ -68,7 +72,7 @@ The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Clau
 ## Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with braille dots so it stays narrow. It freezes
-in a low pose on pause. The `icon` option of `/config` picks the style. On Claude Desktop the band is drawn with SVG instead: vector buttons and an equalizer animated by the page, so `icon` only turns it on (any value) or off (`none`). The styles:
+in a low pose on pause. The `icon` option of `/config` picks the style. On Claude Desktop the equalizer is an SVG, so `icon` only switches it on (any value) or off (`none`). The styles for the terminal:
 
 | Value               | Look                                              | Width   |
 |---------------------|---------------------------------------------------|---------|
