@@ -93,7 +93,8 @@ export function refresh($: EngineInterface): void {
   lastRefresh = Date.now()
   queue = queue.then(async () => {
     const next = await readPlayers($)
-    await update($, now, () => next)
+    // Same track and state: no write, so no redraw (each one makes the desktop's buttons blink).
+    if (JSON.stringify(await read($, now)) !== JSON.stringify(next)) await update($, now, () => next)
   }).catch(() => undefined)
 }
 
