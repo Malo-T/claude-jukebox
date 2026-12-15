@@ -7,7 +7,7 @@ const words = line => line.split(' ').filter(Boolean);
 
 test('commands run the CLI', () => {
     for (const line of ['', 'next', 'play', 'status --json', 'seek 1:30', 'seek -10', 'vol', 'vol 40', 'shuffle on',
-        'search -t album discovery', 'play-id artist 27 --top', 'login', 'player start deezer-tui', 'icons', 'config', 'config width 60', 'help'])
+        'search -t album discovery', 'play-id artist 27 --top', 'login', 'player start deezer-tui', 'config', 'config width 60', 'help'])
         assert.ok(isCommand(words(line)), line);
 });
 

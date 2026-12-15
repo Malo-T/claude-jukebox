@@ -43,7 +43,7 @@ export async function configMenu($: EngineInterface, run: Run): Promise<string> 
       [`Band: ${now.band}`, async () => { await run([now.band === 'shown' ? 'hide' : 'show']); changes.push(`band ${now.band === 'shown' ? 'hidden' : 'shown'}`); refresh($) }],
       [`Visualizer: ${shown(now.icon)}`, async () => {
         const names = Object.keys(ICONS)
-        const picked = await choose('Which playing icon? (/zik icons previews them)', now.icon, names)
+        const picked = await choose('Which playing icon? (/zik config previews them)', now.icon, names)
         if (picked) await set('icon', picked)
       }],
       [`Width: ${shown(now.width)}`, async () => {

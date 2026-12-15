@@ -4,7 +4,6 @@ import { askMusicAgent } from './ask'
 import { refresh, refreshUntilShown } from './band'
 import { configMenu } from './config'
 import { openConfigPane } from './panel'
-import { openIconsPane } from './icons'
 import { pick } from './pick'
 import { isCommand } from './route'
 
@@ -16,7 +15,7 @@ export function addZikCommand($: EngineInterface): Promise<unknown> {
   return $.command.register({
     name: 'zik',
     description:
-      'Music player: a request in plain language (sent to the music agent), or config (settings pane; config menu for dialogs), icons (animated icon preview), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
+      'Music player: a request in plain language (sent to the music agent), or config (settings pane; config menu for dialogs), status, toggle, next, prev, vol N, seek POS, shuffle, playlists, search Q, play-id TYPE ID, hide, show, player show|use|list|start|quit, login (guided)',
     argumentHint: '[command | request]',
   })
 }
@@ -25,7 +24,6 @@ export function registerZik(on: On): void {
   on('command.run', { command: 'zik' }, async ($, e) => {
     const args = e.args.trim().split(/\s+/).filter(Boolean)
     if (!isCommand(args)) return { text: await askMusicAgent($, e.args.trim()), isTextDisplayOnly: true }
-    if (args[0] === 'icons') return { text: await openIconsPane($), isTextDisplayOnly: true }
     const zik = `${$.plugin.root}/bin/zik`
     const run = (a: string[], timeoutMs = 15000) => $.process.run(['node', zik, ...a], { timeoutMs })
 

@@ -45,7 +45,7 @@ export function resolve(picked: BandSettings = {}): Resolved {
   }
 }
 
-// Style picked in the plugin config, read by the icons pane to mark it.
+// Style picked in the plugin config or with /zik config, drawn by the terminal band.
 export let selectedIcon = DEFAULT_ICON
 export function selectIcon(icon: string): void {
   selectedIcon = icon

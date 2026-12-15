@@ -84,9 +84,7 @@ in a low pose on pause. The `icon` option of `/config` picks the style. Claude D
 | `wave`              | a one-dot wave of random half-waves, `⠤⠊ ⠔⠑ ⠊⢂`  | 2 cells |
 | `none`              | no icon, and no timer redrawing the band          | none    |
 
-`/zik icons` opens a pane that shows every style moving next to a sample band, with the current one marked. It
-animates while the pane stays open, and it shrinks its spacing when the terminal is short. `/zik config` lists the
-styles in its Visualizer row, each one moving, and a click applies it.
+`/zik config` lists the styles in its Visualizer row, each one moving, and a click applies it.
 
 ## The zik CLI
 

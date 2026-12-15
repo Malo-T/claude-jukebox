@@ -1,4 +1,4 @@
-// Icon frames of the playing visualizer, pure so that the band, the icons pane and the Client module share them.
+// Icon frames of the playing visualizer, pure so that the band, the settings pane and the Client module share them.
 export const EQ_TICK_MS = 160
 
 type IconFrame = (step: number, playing: boolean) => string
