@@ -177,6 +177,14 @@ line sets the height, and drawing the title in SVG would mean handling the font 
 
 `89ec22b` removed the status line segment and its `dz://` link handler once the band had native buttons.
 
+### No band in the `claude agents` screen
+
+Mods have no hook there (checked on Claude Code 2.1.347). The band is a `ui.render` on `AbovePrompt`, which only
+exists inside a session, and no `RenderComponent` targets the session list. `AgentRow` looked close but draws a
+subagent's row within a session, so it would show the track only while a subagent runs. A session opened from that
+screen is a normal session and should show the band above its prompt (not checked). Revisit if the types gain a
+component for that screen.
+
 ## Repository
 
 ### Images on an orphan branch
