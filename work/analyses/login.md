@@ -13,7 +13,7 @@ a Claude conversation, where it would pass through the model.
 ## deezer-tui
 
 - Three ways in: the "Login" button (browser flow, `web_login.rs`), typing the `arl` (key `w`), and its config file.
-- **The daemon takes the token on its socket**: `{"Login":{"arl":"..."}}` (`protocol.rs`, `daemon.rs`). It stores it
+- The daemon takes the token on its socket: `{"Login":{"arl":"..."}}` (`protocol.rs`, `daemon.rs`). It stores it
   in `~/.config/deezer-tui/config.json` (mode 0600) and signs in again by itself at start.
 - The browser flow opens `https://www.deezer.com/desktop/login/electron/callback` and waits for the
   `deezer://autolog/<arl>` link (through a temporary handler) or for the token pasted on stdin. Its parser accepts
@@ -24,7 +24,7 @@ a Claude conversation, where it would pass through the model.
 
 ## Desktop app (deezer-linux fork)
 
-- **It already accepts a token, with no patch.** The deep link `deezer://autolog/<arl>` (or
+- It already accepts a token, with no patch. The deep link `deezer://autolog/<arl>` (or
   `deezer://www.deezer.com/autolog/<arl>`) calls `handleAutolog`, then `loginWithArl`: the app clears the previous
   sign-in, sets the cookie and reloads.
 - It is single-instance: `deezer-native "deezer://autolog/<arl>"` while it runs hands the link to the open window;
@@ -37,10 +37,10 @@ a Claude conversation, where it would pass through the model.
 
 ## Calling Deezer ourselves
 
-- **The `arl` route** (cookie plus `gw-light.php`) does everything, but it is an internal API that can change without
+- The `arl` route (cookie plus `gw-light.php`) does everything, but it is an internal API that can change without
   notice, and a third-party client using it is outside Deezer's official terms. Copying what the players do brings
   nothing while they handle it. The one possible gain: checking a token with `getUserData` before handing it over.
-- **The official OAuth API** (developers.deezer.com) needs a declared app and per-user tokens. As far as known it
+- The official OAuth API (developers.deezer.com) needs a declared app and per-user tokens. As far as known it
   reaches profile, playlists and favourites but not playback, so it cannot drive a player.
 - Search already uses the public catalogue API, with no sign-in (`lib/services/deezer/catalog.js`).
 

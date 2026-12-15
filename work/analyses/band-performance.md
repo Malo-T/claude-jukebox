@@ -68,11 +68,11 @@ From these, the delay between a track change and the band's update:
 
 ## Not measured
 
-- **The animated terminal icon.** `claude -p` draws no band. From the code: before, it redrew 6.25 times per second as
+- The animated terminal icon. `claude -p` draws no band. From the code: before, it redrew 6.25 times per second as
   soon as a track was loaded, even in pause; after, only while playing in a focused window with motion allowed.
-- **Each session's `busctl monitor`.** It blocks on read and is not in the totals; both versions have it.
-- **deezer-tui's real signal rate.** The "ticks" scenario assumes it.
-- **The MCP server.** Unchanged: one D-Bus connection per tool call, idle in between.
+- Each session's `busctl monitor`. It blocks on read and is not in the totals; both versions have it.
+- deezer-tui's real signal rate. The "ticks" scenario assumes it.
+- The MCP server. Unchanged: one D-Bus connection per tool call, idle in between.
 
 ## Running it again
 

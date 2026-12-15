@@ -43,10 +43,10 @@ The fallback, had the second failed, was to keep the `Client` glyph on the deskt
 
 ## Layout limits
 
-- **Height**: a `Button` adds no height; the title's text line (about 20 px) sets the bar's height. Icons of 12, 15
-  and 20 px fit inside it, so a smaller icon size does not make the bar lower. Only a title drawn in SVG would, with
-  font and truncation handled by hand. Rejected.
-- **Position**: on the desktop there is no slot below the prompt or at the top. `BesidePrompt` (a text cell right of
+- Height: a `Button` adds no height; the title's text line (about 20 px) sets the bar's height. Icons of 12, 15
+  and 20 px fit inside it, so a smaller icon size does not make the bar lower. Only a title drawn in SVG would, and that
+  idea was dropped because the font and the truncation would have to be handled by hand.
+- Position: on the desktop there is no slot below the prompt or at the top. `BesidePrompt` (a text cell right of
   the prompt, no buttons, no SVG) could hold a mini player; the corner `widget` panel does not guarantee clicks. The
   band stays above the prompt.
 

@@ -1,141 +1,195 @@
 # Decisions
 
-Each entry: what was chosen, why, and what was set aside. Newest themes last within each section.
+Each entry gives the choice, the reason, and what was set aside.
 
 ## Scope and layering
 
-**MPRIS is the common layer; a service only adds what MPRIS lacks.** The project started as a Deezer remote with a
-client per app. After a demo, the remark that MPRIS already is the shared API led to a reframe (0.11.0): any MPRIS
-player gets transport control, and `lib/services/` adds search, play by id, playlists and login where a player
-supports them. Set aside: one client per player for everything, which would have locked out VLC, Spotify and the
-rest.
+### MPRIS as the common layer
 
-**Browsers are excluded from the generic mode by default.** Without the filter a pause could land on a YouTube tab.
-`ignore` and `allow` in the config adjust it. Before 0.11.0 the opposite held (a whitelist of known buses), which was
-safe but blind to any other player.
+The project started as a Deezer remote with a client per app. After a demo, a colleague pointed out that MPRIS already
+is the API every Linux player shares, and 0.11.0 was reshaped around that: any MPRIS player gets transport control,
+and `lib/services/` adds search, play by id, playlists and login where a player supports them. A client per player
+would have locked out VLC, Spotify and the rest.
 
-**Linux only, for now.** The blocker is MPRIS over D-Bus, not the desktop environment.
-[docs/other-platforms.md](../docs/other-platforms.md) holds the port analysis. Windows (SMTC) is feasible with partial
-features; macOS is deferred: no public API controls the current player, and the private MediaRemote framework is said
-to be locked down since macOS 15.4 (not verified).
+### Browsers left out of the generic mode
 
-**The deezer-linux fork is its own repository.** jukebox needs only its MPRIS patches; the launcher and desktop entry
-moved there (`3a4b647`).
+Without a filter, a pause could land on a YouTube tab. `ignore` and `allow` in the config adjust the list. Before
+0.11.0 jukebox did the opposite and only drove the buses it knew, which was safe but blind to every other player.
 
-**The repository root is the plugin** (`c725fa5`), so installing is two commands (`claude plugin marketplace add`,
-then `claude plugin install`), with no subdirectory to point at.
+### Linux only for now
+
+MPRIS over D-Bus is the blocker, not the desktop environment. [docs/other-platforms.md](../docs/other-platforms.md)
+holds the port analysis. Windows (SMTC) looks feasible with fewer features. macOS waits: no public API controls the
+current player, and the private MediaRemote framework is reported locked down since macOS 15.4 (not verified).
+
+### The deezer-linux fork in its own repository
+
+jukebox needs only the fork's MPRIS patches, so the launcher and desktop entry moved to the fork (`3a4b647`).
+
+### The repository root as the plugin
+
+Since `c725fa5` installing takes two commands, `claude plugin marketplace add` then `claude plugin install`, with no
+subdirectory to point at.
 
 ## Choosing and starting a player
 
-**Order: `JUKEBOX_PLAYER`, then `zik player use` while that player runs, then the one playing, then deezer-tui, then
-the first on the bus.** deezer-tui wins over the desktop app when both run and neither plays (`c5c7ccd`; the commit
-records no reason beyond making deezer-tui the default player). Open point: with two players playing, the first one found wins, not the last one
-used.
+### Which player a command drives
 
-**Only `play` starts a player.** With none running, `play` launches `JUKEBOX_PLAYER`, else the one set with
-`zik player use`, else deezer-tui, and waits up to 15 s for it on the bus. `pause`, `next`, `prev` and `toggle` never
-start anything: a stray command should not open an app. Whether `toggle` should start one too is still open.
+`JUKEBOX_PLAYER` first, then the player set with `zik player use` while it runs, then the one playing, then deezer-tui,
+then the first on the bus. deezer-tui wins over the desktop app when both run and neither plays (`c5c7ccd`); the commit
+gives no reason beyond making deezer-tui the default. Still open: with two players playing, the first one found wins,
+not the last one used.
 
-**One launcher per player, overridable per machine.** Each registered player declares its `start` command;
-`launchers.<id>` in the config replaces it. Set aside: a single `JUKEBOX_COMMAND`, which stopped making sense with two
-players.
+### Only `play` starts a player
 
-**deezer-tui starts as a background daemon on a random item with shuffle on** (`a26e7c9`, `2623865`). It was first
-started inside a terminal window (`b522853`), replaced the same day by the daemon with no terminal.
+With none running, `play` launches `JUKEBOX_PLAYER`, else the player set with `zik player use`, else deezer-tui, and
+waits up to 15 s for it to appear on the bus. `pause`, `next`, `prev` and `toggle` start nothing, so a stray command
+never opens an app. Whether `toggle` should start one too is still open.
+
+### One launcher per player
+
+Each registered player declares its `start` command, and `launchers.<id>` in the config replaces it on a given
+machine. A single `JUKEBOX_COMMAND` stopped making sense once there were two players.
+
+### deezer-tui as a background daemon
+
+`b522853` started deezer-tui inside a terminal window; `a26e7c9` replaced that the same day with a daemon and no
+terminal. Since `2623865` it starts on a random item with shuffle on.
 
 ## Commands
 
-**`<cli> <target> <action>`, as docker does.** Player commands live under `zik player show|use|list|start|quit`; the
-band has `zik hide` and `zik show` at the root because "band" is not a word users know. `login`, `doctor`, `tray` and
+### `<cli> <target> <action>`
+
+Player commands live under `zik player show|use|list|start|quit`, the way docker groups its commands. The band gets
+`zik hide` and `zik show` at the root, since users do not know it as "the band". `login`, `doctor`, `tray` and
 `status` stay at the root until use says otherwise.
 
-**Old names were dropped, not aliased** (`1abf62a`). The project had few users; an unknown command now suggests the
-close ones (same last word, or an edit distance of 2). `zik show` changed meaning in the move (raising the window is
-now `zik player show`).
+### Old names dropped, not aliased
 
-**`/zik <sentence>` goes to the music agent; `/zik <command>` goes to the CLI.** `hooks/route.ts` keeps a line for the
-CLI when it is a known command with the arguments it expects (`play` alone, `seek 1:30`, `vol 40`, `shuffle on`,
-`search ...`, `player ...`) or a typo of a long command (5 letters or more, distance 2 or less). Short words go to the
-agent: "trap" is a genre, not a typo of `tray`.
+`1abf62a` removed `start`, `quit`, `use` and `players` without redirects; the project had few users. An unknown command
+now suggests the close ones (same last word, or an edit distance of 2). `zik show` changed meaning in the move: raising
+the window is now `zik player show`.
 
-**The agent asks through a dialog, not through the chat.** Its report is printed as a `system` line the main model
-never reads, so a typed answer would reach nobody. The agent ends a question with `CHOICES: a | b`; the hook opens a
-dialog and spawns a new agent with the request plus the answer (`a59b30b`).
+### `/zik <sentence>` to the agent, `/zik <command>` to the CLI
 
-**The music agent runs on Haiku with only the eight jukebox tools** (`agents/music.md`), so playback requests cost
-little. It must ask when a playlist name matches several (`3a4ccb9`): it used to pick the biggest one on its own.
+`hooks/route.ts` keeps a line for the CLI when it is a known command with the arguments it expects (`play` alone,
+`seek 1:30`, `vol 40`, `shuffle on`, `search ...`, `player ...`), or a typo of a command of five letters or more
+within an edit distance of 2. Short words go to the agent, because "trap" is a genre and not a typo of `tray`.
+
+### The agent asks through a dialog
+
+The agent's report is printed as a `system` line that the main model never reads, so an answer typed in the chat would
+reach nobody. The agent ends a question with `CHOICES: a | b`; the hook removes that line, opens a dialog, and spawns a
+new agent with the request plus the answer (`a59b30b`).
+
+### The music agent on Haiku
+
+`agents/music.md` runs on Haiku with only the eight jukebox tools, so playback requests cost little. When a playlist
+name matches several, it must list them and ask (`3a4ccb9`); it used to start the biggest on its own.
 
 ## Login
 
-Full analysis in [analyses/login.md](analyses/login.md).
+The analysis behind these is in [analyses/login.md](analyses/login.md).
 
-**jukebox hands a token to the player and stores nothing.** Both Deezer players already accept the `arl` cookie and
-keep it. One secret in one place. Set aside: calling Deezer's private API ourselves (it would copy what the players do)
-and the official OAuth API (no playback stream).
+### jukebox stores no token
 
-**`zik` never takes the token on its command line and never prints it.** It reads the clipboard once, a pipe or a
-hidden prompt. The `/zik login` dialogs never offer to type the token: a dialog shows it in clear and the session
-could keep it.
+Both Deezer players already accept the `arl` cookie and keep it, so jukebox hands it over and forgets it: the secret
+stays in one place. Calling Deezer's private API ourselves would duplicate what the players do, and the official OAuth
+API gives no playback stream.
 
-**The desktop app does get the token as an argument** (`deezer-native "deezer://autolog/<arl>"`), visible in `ps` for
-a moment. Accepted for a single-user machine; avoiding it would need a fork patch reading it from stdin or MPRIS.
+### The token never goes through `zik`'s arguments or output
 
-**The clipboard is read once, never polled** (`833b6b1`): see [pitfalls.md](pitfalls.md).
+`zik login` reads it from the clipboard (once), a pipe or a hidden prompt. The `/zik login` dialogs never offer to type
+it, since a dialog shows it in clear and the session could keep it.
 
-**Browser and profile choice is supported for the Chromium family only.** Its profiles are listed in `Local State`
-and opened with `--profile-directory`. Firefox's `-P` with an instance already open on another profile was never
-checked, so Firefox gets no profile choice; any browser can still be set as a free command.
+### The desktop app gets the token as an argument
+
+`deezer-native "deezer://autolog/<arl>"` leaves the token visible in `ps` for a moment. That was accepted for a
+single-user machine. Avoiding it would take a fork patch that reads the token from stdin or MPRIS.
+
+### The clipboard is read once
+
+Polling it stole the focus under GNOME Wayland (`833b6b1`); see [pitfalls.md](pitfalls.md).
+
+### Browser profiles for the Chromium family only
+
+Chromium-based browsers list their profiles in `Local State` and open one with `--profile-directory`. Firefox's `-P`
+was never checked with an instance already open on another profile, so Firefox gets no profile choice. Any browser can
+still be set as a plain command.
 
 ## Resume
 
-**Resume is local.** `last.json` holds the last track, its position and, for deezer-tui, the queue. What was played on
-the website or another device is not read: no endpoint exposing Deezer's own history was found.
+### Local resume only
 
-**The queue is restored as its source when it can be.** The daemon does not say where a queue came from. A queue
-holding exactly the tracks of the playlist page still loaded in the daemon is taken as that playlist and reloaded
-from Deezer, keeping the sort order if the playlist did not change. Any other queue (a mix) is restored as the saved
-tracks, at most 300 around the current one, without their `TRACK_TOKEN`, which expires (the daemon fetches a fresh
-one). The first version always resumed inside the track's album, which broke on personal playlists (`5535ccb`).
+`last.json` holds the last track, its position and, for deezer-tui, the queue. Nothing played on the website or
+another device is read, because no endpoint exposing Deezer's own history was found.
 
-**`zik tray` notes the track, not the band** (`6485c61`). A note needs the daemon's queue over its socket; doing it in
-every Claude session's band would multiply the work, and doing it on the way of a command would slow playback. The
-tray is one process per machine and waits three seconds after a change, so a run of skips saves once. A status read
-still saves right away, keeping the previous queue until the fresh one arrives.
+### A queue comes back as its source when possible
+
+The daemon does not say where a queue came from. A queue holding exactly the tracks of the playlist page still loaded
+in the daemon is taken as that playlist, reloaded from Deezer, with its sort order kept if the playlist did not change.
+Any other queue, a mix for instance, comes back as the saved tracks: at most 300 around the current one, without their
+`TRACK_TOKEN`, which expires and which the daemon fetches again. The first version always resumed inside the track's
+album and got personal playlists wrong (`5535ccb`).
+
+### `zik tray` takes the notes, not the band
+
+A note needs the daemon's queue over its socket. In the band, every open Claude session would do that work; on the
+way of a command, it would slow playback down. The tray runs once per machine and waits three seconds after a change,
+so a run of skips saves once (`6485c61`). A status read still saves at once and keeps the previous queue until the
+fresh one arrives.
 
 ## The band
 
-**The band reads the bus with `busctl`, not node** (`1a1d88a`, then `4cea0cb`). See
-[analyses/band-performance.md](analyses/band-performance.md).
+### `busctl` instead of node
 
-**It still asks the CLI which players to show**, only when a player comes or goes or a setting changes, so the filter
-rules exist once, in `lib/generic.js`.
+The band reads the bus with `busctl` (`1a1d88a`, then `4cea0cb`); the numbers are in
+[analyses/band-performance.md](analyses/band-performance.md). It still asks the CLI which players to show, but only
+when a player comes or goes or a setting changes, so the filter rules stay in `lib/generic.js`.
 
-**Terminal and desktop renderings are separate files sharing one state** (`hooks/player.ts`). The desktop band uses
-SVG buttons and an equalizer animated by SMIL in the page; the terminal keeps text cells and the braille icon. See
+### Two renderings, one state
+
+The terminal and desktop bands are separate files sharing `hooks/player.ts`. The desktop draws SVG buttons and an
+equalizer that the page animates with SMIL; the terminal keeps text cells and the braille icon. Details in
 [analyses/desktop-band.md](analyses/desktop-band.md).
 
-**The animated icon is a `Client` module on the surface clock** (`50d1932`). Redrawing the band every 160 ms made the
-desktop buttons flicker. The clock only ticks while a track plays in a focused window with motion allowed.
+### The terminal icon runs on the surface clock
 
-**Five icon styles kept** (`braille`, `mirror`, `scroll`, `wave`, `none`) after comparing about fifteen side by side
-(blocks, quadrants, notes, pulse, a spinner, one-cell and three-cell variants; see the `feat(band)` commits of
-2026-12-11). Braille keeps the icon two cells wide. `none` also removes the timer.
+Redrawing the band every 160 ms to move the icon made the desktop buttons flicker, so the icon became a `Client`
+module (`50d1932`). Its clock ticks only while a track plays in a focused window with motion allowed.
 
-**`/zik icons` was dropped** (`51e13e8`) once `/zik config` previewed every style with its animation.
+### Five icon styles
 
-**On Claude Desktop the band stays above the prompt.** No slot exists below the prompt or at the top there. Making the
-bar lower with the icon size was rejected: the title's text line sets the height (about 20 px), and drawing the title
-in SVG would bring font and truncation problems.
+`braille`, `mirror`, `scroll`, `wave` and `none` survived a side-by-side comparison of about fifteen (blocks,
+quadrants, notes, pulse, a spinner, one-cell and three-cell variants; see the `feat(band)` commits of 2026-12-11).
+Braille keeps the icon two cells wide, and `none` also removes the timer.
 
-**The status line segment and its `dz://` link handler were removed** (`89ec22b`) once the band had native buttons.
+### `/zik icons` removed
+
+`51e13e8` dropped it once `/zik config` previewed every style, animated.
+
+### The desktop band stays above the prompt
+
+Claude Desktop has no slot below the prompt or at the top. A lower bar for small icons was rejected: the title's text
+line sets the height, and drawing the title in SVG would mean handling the font and truncation by hand.
+
+### No status line segment
+
+`89ec22b` removed the status line segment and its `dz://` link handler once the band had native buttons.
 
 ## Repository
 
-**Images live on the orphan `assets` branch**, so `main` carries no binaries. They are simulated by
-`assets/demo/build.js` from the real icon frames, so a feature change means running a script, not recording a
-session. Only the two Claude Desktop screenshots are real captures.
+### Images on an orphan branch
 
-**Tests use `node:test` and no test dependency.** Fakes stand in for the daemon (a unix socket), the bus and the
-launchers. Engine-level tests of the hooks run with `claude plugin test .`.
+README images live on the `assets` branch, so `main` carries no binaries. `assets/demo/build.js` simulates them from
+the real icon frames, which turns a feature change into a script run instead of a recording. Only the two Claude
+Desktop screenshots are real captures.
 
-**Conventional Commits**, lowercase (`type(scope): description`), and a version bump with each user-visible change.
+### Tests without a test dependency
+
+`node:test`, with fakes for the daemon (a unix socket), the bus and the launchers. `claude plugin test .` runs the
+engine-level tests of the hooks.
+
+### Commits and versions
+
+Conventional Commits in lowercase (`type(scope): description`), and a version bump with each change users should get.

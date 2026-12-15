@@ -4,21 +4,21 @@
 
 ```
 In a Claude Code session                          Outside Claude
-  hooks/  (mod engine)                              zik         (bin/zik)
-    /zik ── route.ts ──► zik CLI                    zik tray    (one per machine)
-                    └──► music agent (Haiku) ──► MCP tools
-    band ◄── busctl monitor, busctl GetAll
+  hooks/ (mod engine)                               zik        (bin/zik)
+    /zik --> route.ts --> zik CLI                   zik tray   (one per machine)
+                     +--> music agent (Haiku) --> MCP tools
+    band <-- busctl monitor, busctl GetAll
     /zik config pane
-  mcp/server.mjs ◄── the model, the music agent
+  mcp/server.mjs <-- the model, the music agent
 
         zik CLI, MCP server
-                │
+                |
           lib/player.js            picks the player, one API for both
-           │            │
+           |            |
      lib/mpris.js       lib/services/<service>/
-     any player          ├─ catalog.js   public catalogue API, no login
-           │             ├─ desktop.js   deezer-linux fork: MPRIS + OpenUri and Playlists patches
-     session D-Bus       └─ tui.js       deezer-tui: MPRIS + JSON over its unix socket
+     any player           +-- catalog.js   public catalogue API, no login
+           |              +-- desktop.js   deezer-linux fork: MPRIS, OpenUri and Playlists patches
+     session D-Bus        +-- tui.js       deezer-tui: MPRIS, JSON over its unix socket
 ```
 
 Three front ends share `lib/player.js`: the `zik` CLI, the MCP server and, through the CLI, the `/zik` command. The
@@ -29,10 +29,10 @@ which players to show (`zik player list --json`), so the browser filter and the 
 
 ## Two levels of support
 
-- **Generic**: any MPRIS player on the session bus (VLC, Spotify, Rhythmbox...). Status, play/pause, next, previous,
+- Generic: any MPRIS player on the session bus (VLC, Spotify, Rhythmbox...). Status, play/pause, next, previous,
   seek, volume, shuffle, repeat. Browsers (`firefox*`, `chromium*`, `chrome*`) are left out unless allowed, so a pause
   never lands on a video tab. A player that also publishes `<name>.instance<pid>` (VLC) is kept once.
-- **Service**: a player registered under `lib/services/`. Adds search, play by id, the user's playlists, login and a
+- Service: a player registered under `lib/services/`. Adds search, play by id, the user's playlists, login and a
   launcher. `status` returns `capabilities` (`transport`, plus `playlists` and `play`), so the model knows what to try.
 
 The two Deezer players need different paths for what MPRIS lacks:
@@ -50,11 +50,12 @@ The two Deezer players need different paths for what MPRIS lacks:
 `/zik pause` in a session: `hooks/zik.ts` gets the line, `hooks/route.ts` decides it is a CLI command, the hook runs
 `node bin/zik pause` and prints its output without a model turn. `bin/zik` calls `lib/player.js`, which picks the
 player (`JUKEBOX_PLAYER`, else the one set with `zik player use` while it runs, else the one playing, else
-deezer-tui, else the first on the bus) and calls `lib/mpris.js`.
+deezer-tui, else the first on the bus) and calls `lib/mpris.js`. Each call there opens its own bus connection
+through `session()`, which turns an unreachable bus into a failed call instead of a crash.
 
 `/zik put on some jazz` is not a command, so `hooks/ask.tsx` spawns the `jukebox:music` agent with the sentence. A
-hook on `agent.report` consumes the report, so the main conversation is never woken, and prints it as a `system`
-line. When the agent needs a choice it ends with `CHOICES: a | b`; the hook strips that line, opens a dialog and
+hook on `agent.report` takes the report and prints it as a `system` line; since the hook consumes it, the main
+conversation is never woken. When the agent needs a choice it ends with `CHOICES: a | b`; the hook strips that line, opens a dialog and
 spawns a new agent with the request plus the answer.
 
 A request typed to Claude goes through the MCP tools: `status`, `playback`, `seek`, `set_volume`, `shuffle`, `search`,
