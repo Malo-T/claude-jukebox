@@ -40,6 +40,6 @@ have neither, so a port would keep search, basic control and the band, and lose 
    `setShuffle`, `raise`, `quit`, `address`), with `lib/mpris.js` behind it on Linux.
 3. Done: the band reaches the players through `hooks/backend.ts` (read, watch, send, set), with `busctl` behind
    it on Linux. On another OS it starts no process and stays empty until a transport exists there.
-4. Add an SMTC backend for Windows, only with a real player to drive there. Allow a few days including
-   paths and login.
+4. In progress: Windows through GSMTC, with a small Rust helper `jukebox-smtc.exe` called the way the band
+   calls `busctl`. The plan, scope and steps are in [issue #8](https://github.com/Malo-T/claude-jukebox/issues/8).
 5. Leave macOS until there is a concrete use.
