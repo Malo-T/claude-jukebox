@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
-import { JUSTIFY, refresh, resolve } from './band'
+import { JUSTIFY, refresh, resolve } from './player'
 import { renderConfigDesktop } from './panel.desktop'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'

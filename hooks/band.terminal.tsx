@@ -2,6 +2,7 @@ import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import { pad } from './pad'
+import { openConfigPane } from './panel'
 import { withSeparator } from './separator'
 import { JUSTIFY, NEXT_LOOP, send, selectedIcon, setProperty } from './player'
 import type { Resolved } from './player'
@@ -50,7 +51,10 @@ export function renderTerminal(
   const title = (
     <Box key="title" flexGrow={1} flexShrink={1} minWidth={0} gap={1}>
       {selectedIcon !== NO_ICON && Client && <Client key="glyph" module="./glyph.tsx" props={{ icon: selectedIcon, playing: track.isPlaying }} />}
-      <Text dimColor={!track.isPlaying} wrap="truncate-end">{label}</Text>
+      {/* A Button keeps the band a stop for ctrl+x tab: the transport Client alone is reached by a click only. */}
+      <Button key="title" label={label} plain dimColor={!track.isPlaying} onPress={() => openConfigPane($)}>
+        <Text wrap="truncate-end">{label}</Text>
+      </Button>
     </Box>
   )
 
