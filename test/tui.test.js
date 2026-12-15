@@ -12,10 +12,10 @@ let dir, server, daemon;
 // Mimics the daemon: it keeps the last album page loaded, clears it when a new
 // GetAlbumDetail arrives, and only plays from an album page that is loaded.
 function startDaemon(sock, loadedAlbum) {
-    const state = { album: loadedAlbum, played: [] };
+    const state = { album: loadedAlbum, played: [], queue: [], queueIndex: 0, fromQueue: [], playlists: {}, playlist: null, fromPlaylist: [] };
     server = net.createServer(conn => {
         const send = () => conn.write(JSON.stringify({
-            Snapshot: { screen: 'Main', album_detail: state.album && { album_id: state.album } },
+            Snapshot: { screen: 'Main', album_detail: state.album && { album_id: state.album }, queue: state.queue, queue_index: state.queueIndex, playlist_detail: state.playlist },
         }) + '\n');
         const tick = setInterval(send, 40);
         conn.on('close', () => clearInterval(tick));
@@ -28,6 +28,17 @@ function startDaemon(sock, loadedAlbum) {
                 setTimeout(() => { state.album = id; }, 120);
             } else if (msg.PlayFromAlbum) {
                 state.played.push(state.album);
+            } else if (msg.GetPlaylistDetail) {
+                const id = msg.GetPlaylistDetail.playlist_id;
+                state.playlist = null;
+                setTimeout(() => { state.playlist = { playlist_id: id, title: 'Inspired by', tracks: state.playlists[id] }; }, 60);
+            } else if (msg.PlayFromPlaylist) {
+                state.fromPlaylist.push(msg.PlayFromPlaylist);
+            } else if (msg.AddToQueue) {
+                state.queue.push(msg.AddToQueue.track);
+            } else if (msg.PlayFromQueue) {
+                state.queueIndex = msg.PlayFromQueue.index;
+                state.fromQueue.push(msg.PlayFromQueue.index);
             }
         });
         send();
@@ -57,4 +68,80 @@ test('playing another album waits for its page', async () => {
     await require('../lib/services/deezer/tui').play({ type: 'album', id: '6575789' });
     await new Promise(r => setTimeout(r, 100));
     assert.deepEqual(daemon.played, ['6575789']);
+});
+
+const track = id => ({ SNG_ID: id, SNG_TITLE: `t${id}`, ART_NAME: 'a', TRACK_TOKEN: 'expires', MD5_ORIGIN: 'x', FALLBACK: null });
+
+test('the queue is read without the expiring tokens, the current track marked', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.queue = ['1', '2', '3'].map(track);
+    daemon.queueIndex = 1;
+    const q = await require('../lib/services/deezer/tui').queue();
+    assert.equal(q.index, 1);
+    assert.deepEqual(q.tracks[1], { SNG_ID: '2', SNG_TITLE: 't2', ART_NAME: 'a' });
+});
+
+test('a long queue keeps a window around the current track', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.queue = Array.from({ length: 1000 }, (_, i) => track(String(i)));
+    daemon.queueIndex = 600;
+    const q = await require('../lib/services/deezer/tui').queue();
+    assert.equal(q.tracks.length, 300);
+    assert.equal(q.tracks[q.index].SNG_ID, '600');
+});
+
+test('restoring appends the saved tracks after what the daemon holds, then plays the saved one', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.queue = [track('old')];
+    await require('../lib/services/deezer/tui').restoreQueue({ tracks: ['1', '2', '3'].map(id => ({ SNG_ID: id, SNG_TITLE: 't', ART_NAME: 'a' })), index: 2 });
+    await new Promise(r => setTimeout(r, 100));
+    assert.deepEqual(daemon.queue.map(t => t.SNG_ID), ['old', '1', '2', '3']);
+    assert.deepEqual(daemon.fromQueue, [3]);
+});
+
+const ids = list => list.map(track);
+const tui = () => require('../lib/services/deezer/tui');
+
+test('a queue holding the loaded playlist page names that playlist as its source', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.queue = ids(['1', '2', '3']);
+    daemon.playlist = { playlist_id: 77, title: 'Inspired by', tracks: ids(['1', '2', '3']) };
+    assert.deepEqual((await tui().queue()).source, { type: 'playlist', id: '77', title: 'Inspired by', sorted: false });
+    daemon.queue = ids(['3', '1', '2']);
+    assert.equal((await tui().queue()).source.sorted, true);
+    // A mix, or a playlist page opened since: no source.
+    daemon.queue = ids(['1', '2', '9']);
+    assert.equal((await tui().queue()).source, undefined);
+});
+
+const saved = (list, index, sorted = false) => ({ tracks: list.map(id => ({ SNG_ID: id, SNG_TITLE: 't', ART_NAME: 'a' })), index, source: { type: 'playlist', id: '77', title: 'Inspired by', sorted } });
+
+test('a playlist resumes as the playlist, reloaded, on the saved track even if tracks were added since', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.playlists['77'] = ids(['new', '1', '2', '3']);
+    await tui().restoreQueue(saved(['1', '2', '3'], 1));
+    await new Promise(r => setTimeout(r, 100));
+    assert.deepEqual(daemon.fromPlaylist, [{ index: 2, order: [] }]);
+    assert.deepEqual(daemon.queue, []);
+});
+
+test('a sorted playlist keeps its order while the playlist is unchanged, else takes its own order', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.playlists['77'] = ids(['1', '2', '3']);
+    await tui().restoreQueue(saved(['3', '1', '2'], 0, true));
+    await new Promise(r => setTimeout(r, 100));
+    daemon.playlists['77'] = ids(['1', '2', '3', '4']);
+    await tui().restoreQueue(saved(['3', '1', '2'], 0, true));
+    await new Promise(r => setTimeout(r, 100));
+    assert.deepEqual(daemon.fromPlaylist, [{ index: 2, order: [2, 0, 1] }, { index: 2, order: [] }]);
+});
+
+test('a playlist that lost the track resumes from the saved tracks', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.playlists['77'] = ids(['1', '3']);
+    await tui().restoreQueue(saved(['1', '2', '3'], 1));
+    await new Promise(r => setTimeout(r, 100));
+    assert.deepEqual(daemon.fromPlaylist, []);
+    assert.deepEqual(daemon.queue.map(t => t.SNG_ID), ['1', '2', '3']);
+    assert.deepEqual(daemon.fromQueue, [1]);
 });

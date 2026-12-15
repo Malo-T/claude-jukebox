@@ -25,6 +25,16 @@ test('a status without a track link or title is not saved', () => {
     assert.equal(resume.load().track, '3135556');
 });
 
+test('the queue is kept only when its current entry is the saved track', () => {
+    const queue = { tracks: [{ SNG_ID: '1' }, { SNG_ID: '3135556' }], index: 1 };
+    resume.save(status, queue);
+    assert.deepEqual(resume.load().queue, queue);
+    resume.save(status, { ...queue, index: 0 });
+    assert.equal(resume.load().queue, undefined);
+    resume.save(status);
+    assert.equal(resume.load().queue, undefined);
+});
+
 test('seekTarget skips the first seconds and the very end', () => {
     assert.equal(resume.seekTarget({ position: 95, duration: 320 }), 95);
     assert.equal(resume.seekTarget({ position: 3, duration: 320 }), 0);

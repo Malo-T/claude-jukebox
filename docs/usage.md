@@ -35,6 +35,11 @@ the last track and seeks back to its position. jukebox notes the track every tim
 (`$XDG_STATE_HOME` moves it). A track left from the player's own window or the band buttons is only noted at the next
 status read, and what you played on the Deezer website or another device is not read.
 
+With deezer-tui, jukebox also notes the queue, so the track resumes inside what you were playing. A playlist plays
+again as that playlist, reloaded from Deezer, with its sort order kept while the playlist is unchanged. A mix or any
+other queue comes back as the saved tracks, up to 300 around the current one. A track no longer in its playlist
+falls back to the saved tracks. The Deezer desktop app gives no queue, so it replays the track inside its album.
+
 ## The band
 
 The band draws the current track above the prompt, with ⏮ ⏯ ⏭, shuffle and repeat buttons. It follows MPRIS
