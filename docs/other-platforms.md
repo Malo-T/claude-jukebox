@@ -10,7 +10,7 @@ redo the analysis. Nothing here was tried on Windows or macOS.
 |-------|------|----------------------|
 | MPRIS client | `lib/mpris.js` | `dbus-next` on the session bus. Core of the plugin: status, control, volume, shuffle. |
 | Band | `hooks/player.ts` | Shells out to `busctl --user` (get-property, set-property, call, monitor). `busctl` ships with systemd. |
-| Tray | `lib/tray.js` | StatusNotifierItem, only for the `deezer-tui` daemon. |
+| Tray | `lib/tray.js` | StatusNotifierItem, only for the `deezer-tui` daemon. Also notes the track and queue for resume at each change. |
 | Desktop player | `lib/services/deezer/desktop.js` | Targets the `deezer-linux` fork and its MPRIS patches (`OpenUri`, `Playlists`). |
 | Daemon socket | `lib/services/deezer/tui.js` | Unix socket under `~/.config/deezer-tui/`. Whether `deezer-tui` runs on Windows or macOS is unchecked. |
 | Paths | `config.js`, `browsers.js`, `tui.js` | XDG directories. Equivalents: `~/Library/Application Support` (macOS), `%APPDATA%` (Windows). |

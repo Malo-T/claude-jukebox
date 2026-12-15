@@ -35,7 +35,11 @@ StatusNotifierItem, so GNOME needs the AppIndicator extension) while `org.mpris.
 bus, and removes it when the daemon quits. The icon is the Deezer heart with a dark `>_` badge, so it cannot be
 mistaken for the desktop app's, and the tooltip says `deezer-tui`. It has no menu and ignores clicks.
 
-`zik player start deezer-tui` launches the tray for you, and a second one exits at once. To start it at login instead,
+The tray also notes the track and queue three seconds after each track change or pause, so `play` picks up from that
+track (see [Resume](usage.md#resume)). A desktop with no tray host shows no icon but still gets these notes.
+
+`zik player start deezer-tui` launches the tray for you, and the band starts one with `zik tray --background` when it
+sees deezer-tui running without it; a second tray exits at once. To start it at login instead,
 save this as `~/.config/autostart/zik-tray.desktop` (adjust the path if `zik` is not in `~/.local/bin`):
 
 ```ini

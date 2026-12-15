@@ -81,7 +81,7 @@ The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Clau
 ## Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with braille dots so it stays narrow. It freezes
-in a low pose on pause. The `icon` option of `/config` picks the style. Claude Desktop draws an SVG equalizer instead, set with `equalizer`, `size` and `accent` (see [the desktop pane](configuration.md#on-claude-desktop)). The styles for the terminal:
+in a low pose on pause, and stands still while the window is out of focus or motion is reduced. The `icon` option of `/config` picks the style. Claude Desktop draws an SVG equalizer instead, set with `equalizer`, `size` and `accent` (see [the desktop pane](configuration.md#on-claude-desktop)). The styles for the terminal:
 
 | Value               | Look                                              | Width   |
 |---------------------|---------------------------------------------------|---------|
@@ -104,5 +104,5 @@ zik help                                       # every command
 zik doctor                                     # launcher found? player running? signed in?
 zik player start [deezer-desktop|deezer-tui]   # launch a player (default: deezer-tui, as a background daemon)
 zik player quit                                # close the active player (the deezer-tui daemon stops too)
-zik tray                                       # tray icon while the deezer-tui daemon runs
+zik tray [--background]                        # tray icon and resume notes while the deezer-tui daemon runs
 ```
