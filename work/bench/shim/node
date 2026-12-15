@@ -1,0 +1,7 @@
+#!/bin/bash
+# Logs "<bin> <wall> <user> <sys> <args>" for the band's calls, at millisecond precision (bash's time).
+case "$*" in *mpris*|*bin/zik*|*benchplayer*) ;; *) exec "$REAL_NODE" "$@";; esac
+LC_NUMERIC=C
+TIMEFORMAT="node %3R %3U %3S $*"
+exec 3>>"${BENCH_LOG:-/dev/null}"
+{ time "$REAL_NODE" "$@" 2>&4 ; } 4>&2 2>&3

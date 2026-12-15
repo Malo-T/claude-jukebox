@@ -17,6 +17,9 @@
 
 The repository root is the plugin. The MCP server installs its npm dependencies on first start.
 
+[work/](work/README.md) keeps the reasoning behind the code: architecture, decisions, pitfalls, notable fixes,
+testing and measurements. Read it before changing the band, the player choice, resume or login.
+
 `lib/player.js` drives the player named by `JUKEBOX_PLAYER` (an id such as `deezer-tui`, or any MPRIS bus name).
 Without it, it drives the one chosen with `zik player use` while it runs, else the one that is playing, else
 deezer-tui, else the first player on the bus. Search and id checks go to the service of that player; with a generic
