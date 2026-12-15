@@ -54,8 +54,8 @@ export function registerBand(on: On, options: PluginOptions): void {
         case 'prev': await send($, track.bus, 'Previous'); break
         case 'toggle': await send($, track.bus, 'PlayPause'); break
         case 'next': await send($, track.bus, 'Next'); break
-        case 'shuffle': await setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled)); break
-        case 'repeat': await setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop]); break
+        case 'shuffle': await setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })); break
+        case 'repeat': await setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })); break
       }
     }
     return next(e)
@@ -71,8 +71,8 @@ export function registerBand(on: On, options: PluginOptions): void {
       case 'prev': void send($, track.bus, 'Previous'); break
       case 'toggle': void send($, track.bus, 'PlayPause'); break
       case 'next': void send($, track.bus, 'Next'); break
-      case 'shuffle': void setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled)); break
-      case 'repeat': void setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop]); break
+      case 'shuffle': void setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })); break
+      case 'repeat': void setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })); break
     }
     return {}
   })
@@ -90,8 +90,8 @@ export function registerBand(on: On, options: PluginOptions): void {
     if (e.surface !== 'desktop') return renderTerminal($, e, track, layout)
     return renderDesktop($.ui.resolve(e), e.props.bodyColumns, track, layout, {
       press: method => send($, track.bus, method),
-      shuffle: () => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled)),
-      repeat: () => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop]),
+      shuffle: () => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })),
+      repeat: () => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })),
     })
   })
 }

@@ -54,7 +54,7 @@ Things that cost time once. When the code works around one, the entry says where
 ## Mod engine (plugin hooks)
 
 - An atom is readable only in the module that declares it. Hence `readNow()` exported from `hooks/player.ts`.
-- `$` can only be passed to a `function` declared outside the hook's file.
+- `$` can only be passed to a named `function` declared outside the hook's file, never to an object's method: `backend.read($)` fails the module load with "$ itself is passed as an argument" (`hooks/backend.ts` dispatches with a switch for that reason).
 - A `Client` module cannot draw `Svg`, `Image` or `Progress`, and cannot sit inside a `Button`.
 - On Claude Desktop a `Button` takes a single `Text` child. Several made the whole band disappear.
 - Every atom write redraws the band, and on the desktop each redraw makes the buttons blink under the pointer.

@@ -70,12 +70,17 @@ A request typed to Claude goes through the MCP tools: `status`, `playback`, `see
 
 ## How the band stays current
 
-1. On `session.start`, `watch()` in `hooks/player.ts` starts one `busctl --user monitor` filtered on
-   `PropertiesChanged` under `/org/mpris/MediaPlayer2` and on `NameOwnerChanged` for `org.mpris.MediaPlayer2.*`.
+1. On `session.start`, `watch()` in `hooks/player.ts` starts the watcher of the OS through `hooks/backend.ts`,
+   which picks the transport from `$.session.info().platform`. On Linux (`hooks/backend.busctl.ts`) it is one
+   `busctl --user monitor` filtered on `PropertiesChanged` under `/org/mpris/MediaPlayer2` and on
+   `NameOwnerChanged` for `org.mpris.MediaPlayer2.*`. Windows and macOS have no transport yet: the band stays
+   empty and starts no process. `backend.ts` dispatches with a switch, since the engine lets `$` go only to a
+   named function, never to an object's method.
 2. `hooks/signals.ts` grades each line: a change of `Metadata`, `PlaybackStatus`, `Shuffle` or `LoopStatus` asks for
    a state read; `NameOwnerChanged` asks for a new player list; anything else (a `Position` tick) is ignored.
 3. `drain()` runs one read at a time; signals that arrive meanwhile fold into one more read, the strongest level
-   winning. A list read starts node (`zik player list`); a state read is one `busctl ... GetAll` per player.
+   winning. A list read starts node (`zik player list`); a state read is one `busctl ... GetAll` per player on Linux.
+   Commands and the shuffle and repeat writes go through the same transport.
 4. The result goes into the atom `now` only if it differs from the last one, because each write redraws the band
    and makes the desktop buttons blink.
 5. `hooks/band.tsx` draws `now` with `band.terminal.tsx` (text cells: terminal, VS Code, mobile) or

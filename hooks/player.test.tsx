@@ -51,3 +51,22 @@ test('a burst of bus signals costs one players list and folded reads; position t
   expect(calls.read).toBeLessThanOrEqual(3)
   expect([...store.values()].some(v => (v.value as any)?.title === 'Song')).toBe(true)
 })
+
+test('an OS without a transport runs no busctl and keeps the band empty', async ($, on) => {
+  on('session.info', () => ({ value: { platform: 'windows' } }) as any)
+  const argv: string[] = []
+  on('process.run', async (_, e) => {
+    argv.push(e.argv[0] === 'node' ? 'node' : e.argv[0]!)
+    const listing = { hidden: false, target: null, players: [{ id: 'spotify', bus: 'Spotify', generic: true }] }
+    return { value: { exitCode: 0, stdout: JSON.stringify(listing), stderr: '' } } as any
+  })
+  on('process.spawn', async function* () {
+    argv.push('spawn')
+    return { value: { exitCode: 0 } } as any
+  })
+  const ui = await $.ui.mount(BAND)
+  await sleep(300)
+  await ui.unmount()
+  expect(argv.includes('busctl')).toBe(false)
+  expect(argv.includes('spawn')).toBe(false)
+})

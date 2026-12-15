@@ -39,11 +39,11 @@ export function renderTerminal(
       <Button key="prev" label={pad('⏮︎')} plain onPress={() => send($, track.bus, 'Previous')} />
       <Button key="toggle" label={pad(track.isPlaying ? '⏸︎' : '▶︎')} plain onPress={() => send($, track.bus, 'PlayPause')} />
       <Button key="next" label={pad('⏭︎')} plain onPress={() => send($, track.bus, 'Next')} />
-      <Button key="shuffle" label="shuffle" plain dimColor={!track.isShuffled} onPress={() => setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled))}>
+      <Button key="shuffle" label="shuffle" plain dimColor={!track.isShuffled} onPress={() => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled }))}>
         <Text color={track.isShuffled ? ACTIVE : undefined}>{pad('⤮')}</Text>
       </Button>
       <Button key="repeat" label="repeat" plain dimColor={track.loop === 'None'}
-        onPress={() => setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop])}>
+        onPress={() => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] }))}>
         <Text color={track.loop === 'None' ? undefined : ACTIVE}>{pad(track.loop === 'Track' ? '⟳¹' : '⟳')}</Text>
       </Button>
     </Box>

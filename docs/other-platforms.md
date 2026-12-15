@@ -9,7 +9,7 @@ redo the analysis. Nothing here was tried on Windows or macOS.
 | Piece | File | Why it is Linux-only |
 |-------|------|----------------------|
 | MPRIS client | `lib/mpris.js` | `dbus-next` on the session bus, behind `lib/backend/` (status, control, volume, shuffle). A port adds a backend there. |
-| Band | `hooks/player.ts` | Shells out to `busctl --user` (get-property, set-property, call, monitor). `busctl` ships with systemd. |
+| Band | `hooks/backend.busctl.ts` | Shells out to `busctl --user` (GetAll, set-property, call, monitor), behind `hooks/backend.ts`. `busctl` ships with systemd. |
 | Tray | `lib/tray.js` | StatusNotifierItem, only for the `deezer-tui` daemon. Also notes the track and queue for resume at each change. |
 | Desktop player | `lib/services/deezer/desktop.js` | Targets the `deezer-linux` fork and its MPRIS patches (`OpenUri`, `Playlists`). |
 | Daemon socket | `lib/services/deezer/tui.js` | Unix socket under `~/.config/deezer-tui/`. Whether `deezer-tui` runs on Windows or macOS is unchecked. |
@@ -38,8 +38,8 @@ have neither, so a port would keep search, basic control and the band, and lose 
    Node (`mcp/start.mjs`) instead of `sh`.
 2. Done: `lib/backend/` holds the transport interface (`list`, `status`, `control`, `seek`, `setVolume`,
    `setShuffle`, `raise`, `quit`, `address`), with `lib/mpris.js` behind it on Linux.
-3. Make the band call `zik status --json` (polling) instead of `busctl`. It loses signal-driven refresh,
-   which the animated icon and reactivity currently rely on, so it is the delicate step.
+3. Done: the band reaches the players through `hooks/backend.ts` (read, watch, send, set), with `busctl` behind
+   it on Linux. On another OS it starts no process and stays empty until a transport exists there.
 4. Add an SMTC backend for Windows, only with a real player to drive there. Allow a few days including
    paths and login.
 5. Leave macOS until there is a concrete use.

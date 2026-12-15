@@ -7,19 +7,14 @@ import type { Accent, Size } from './desktop-icons'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Placement, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
-import { LIST, STATE, levelOf } from './signals'
+import { LIST } from './signals'
 import type { Level } from './signals'
+import { readState, sendCommand, watchPlayers, writeSetting } from './backend'
+import type { Command, Setting } from './backend'
 
 // State and actions of the player, shared by the terminal and desktop renderings of the band.
 const now = atom({ plugin: 'jukebox', key: 'now' } as const, null)
 
-const OBJECT = '/org/mpris/MediaPlayer2'
-const PLAYER = 'org.mpris.MediaPlayer2.Player'
-// Track changes and play/pause come as PropertiesChanged; start and quit of any MPRIS player as NameOwnerChanged.
-const MATCHES = [
-  `type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='${OBJECT}'`,
-  `type='signal',member='NameOwnerChanged',arg0namespace='org.mpris.MediaPlayer2'`,
-]
 export const NEXT_LOOP: Record<Loop, Loop> = { None: 'Playlist', Playlist: 'Track', Track: 'None' }
 
 export type { Placement }
@@ -73,27 +68,6 @@ let trayAsked = false
 let supportedOnly = false
 type Listing = { hidden: boolean; target: string | null; band?: BandSettings; players: { id: string; bus: string; generic: boolean }[] }
 
-// Every property of the player in one process: get-property stops at the first one a player lacks (Chromium has no Shuffle).
-async function getAll($: EngineInterface, bus: string): Promise<Record<string, any> | undefined> {
-  const { exitCode, stdout } = await $.process.run(
-    ['busctl', '--user', '--json=short', 'call', bus, OBJECT, 'org.freedesktop.DBus.Properties', 'GetAll', 's', PLAYER],
-    { timeoutMs: 2000 },
-  )
-  if (exitCode !== 0) return undefined
-  const props = JSON.parse(stdout).data[0] as Record<string, { data: unknown }>
-  return Object.fromEntries(Object.entries(props).map(([k, v]) => [k, v.data]))
-}
-
-// An untagged local file has no title: use its file name (same rule as lib/mpris.js).
-function fileTitle(url: unknown): string | undefined {
-  if (typeof url !== 'string' || !url.startsWith('file:')) return undefined
-  try {
-    return decodeURIComponent(url.split('/').pop() ?? '').replace(/\.[^./]+$/, '') || undefined
-  } catch {
-    return undefined
-  }
-}
-
 // The players to show, the one picked with `zik player use` and whether the band is hidden, from the CLI so that
 // the browsers and the config's ignore/allow rules stay in one place (lib/generic.js).
 async function listPlayers($: EngineInterface): Promise<Listing | null> {
@@ -105,20 +79,8 @@ async function listPlayers($: EngineInterface): Promise<Listing | null> {
 }
 
 async function readPlayer($: EngineInterface, bus: string): Promise<NowPlaying | null> {
-  const props = await getAll($, bus)
-  const meta = props?.Metadata
-  const title = meta?.['xesam:title']?.data || fileTitle(meta?.['xesam:url']?.data)
-  if (!title) return null
-  const artists: string[] = meta['xesam:artist']?.data ?? []
-  const loop = props!.LoopStatus
-  return {
-    bus,
-    title,
-    artist: artists.join(', '),
-    isPlaying: props!.PlaybackStatus === 'Playing',
-    isShuffled: props!.Shuffle === true,
-    loop: loop === 'Playlist' || loop === 'Track' ? loop : 'None',
-  }
+  const state = await readState($, bus)
+  return state ? { bus, ...state } : null
 }
 
 // The player chosen with `zik player use` if it has a track, else the playing one, then the first with a track loaded.
@@ -191,18 +153,9 @@ export function watch($: EngineInterface): boolean {
   refresh($)
   void (async () => {
     try {
-      const argv = ['busctl', '--user', 'monitor', '--json=short', ...MATCHES.flatMap(m => ['--match', m])]
-      // A chunk may hold several signals or end mid-line.
-      let rest = ''
-      for await (const chunk of $.process.spawn({ argv })) {
-        if (chunk.stream !== 'stdout') continue
-        const lines = (rest + chunk.text).split('\n')
-        rest = lines.pop() ?? ''
-        const level = Math.max(0, ...lines.filter(l => l.trim()).map(levelOf))
-        if (level) schedule($, level as Level)
-      }
+      await watchPlayers($, level => schedule($, level))
     } catch {
-      // busctl missing or refused: the band stays as last read.
+      // The watcher is missing or refused: the band stays as last read.
     } finally {
       watching = false
     }
@@ -221,19 +174,17 @@ export function retryWhenEmpty($: EngineInterface): void {
   else if (last === undefined) refresh($)
 }
 
-export function send($: EngineInterface, bus: string, method: 'Previous' | 'PlayPause' | 'Next'): Promise<unknown> {
-  return $.process.run(['busctl', '--user', 'call', bus, OBJECT, PLAYER, method], { timeoutMs: 2000 }).catch(() => undefined)
+export async function send($: EngineInterface, bus: string, command: Command): Promise<unknown> {
+  return sendCommand($, bus, command).catch(() => undefined)
 }
 
 // deezer-tui emits no PropertiesChanged for Shuffle and LoopStatus and applies writes
 // asynchronously, so read back a moment after a write.
 const READ_BACK_MS = 300
 
-export async function setProperty($: EngineInterface, name: string, type: 'b' | 's', value: (t: NowPlaying) => string): Promise<void> {
+export async function setProperty($: EngineInterface, setting: (t: NowPlaying) => Setting): Promise<void> {
   const track = await read($, now)
   if (track === null) return
-  await $.process
-    .run(['busctl', '--user', 'set-property', track.bus, OBJECT, PLAYER, name, type, value(track)], { timeoutMs: 2000 })
-    .catch(() => undefined)
+  await writeSetting($, track.bus, setting(track)).catch(() => undefined)
   setTimeout(() => refresh($), READ_BACK_MS)
 }
