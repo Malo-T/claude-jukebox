@@ -128,8 +128,8 @@ export function registerConfigPane(on: On): void {
     })
     // Claude Desktop has its own pane: other options, and the SVG band as the preview.
     if (e.surface === 'desktop') return renderConfigDesktop($.ui.resolve(e), { now, look, base, ids, label, apply })
-    // VS Code has no Client: the icon stays still there.
-    const Client = 'Client' in ui ? ui.Client : undefined
+    // Only the terminal draws a Client: VS Code and mobile keep a still icon.
+    const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
     const glyph = (icon: string, key: string, color?: string) => Client
       // The props are JSON: a colour left undefined would not be.
       // No width on the Client itself: a fixed width on it wrapped the two glyphs onto two rows. The column's width sits on the Box.

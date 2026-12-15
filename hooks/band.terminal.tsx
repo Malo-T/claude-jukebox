@@ -24,8 +24,8 @@ export function renderTerminal(
 ) {
   const ui = $.ui.resolve(e)
   const { Box, Button, Text } = ui
-  // VS Code has no Client: the icon stays still there.
-  const Client = 'Client' in ui ? ui.Client : undefined
+  // Only the terminal draws a Client: VS Code and mobile keep the Buttons and a still icon.
+  const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
   const columns = Math.min(width, e.props.bodyColumns)
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title
   const iconCells = selectedIcon !== NO_ICON && Client ? cellWidth(ICONS[selectedIcon]?.(0, false) ?? '') + 1 : 0
