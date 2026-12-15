@@ -42,4 +42,8 @@ have neither, so a port would keep search, basic control and the band, and lose 
    it on Linux. On another OS it starts no process and stays empty until a transport exists there.
 4. In progress: Windows through GSMTC, with a small Rust helper `jukebox-smtc.exe` called the way the band
    calls `busctl`. The plan, scope and steps are in [issue #8](https://github.com/Malo-T/claude-jukebox/issues/8).
+   The GSMTC backend (`lib/backend/gsmtc.js`, `hooks/backend.smtc.ts`) talks to the helper through the protocol
+   in `smtc/PROTOCOL.md`. `smtc/fake.js` plays the helper on Linux:
+   `JUKEBOX_PLATFORM=win32 JUKEBOX_SMTC=$PWD/smtc/fake.js FAKE_SMTC_STATE=<state.json> zik status`.
+   Left: the Rust helper, its download from the release, Windows paths and `PATH`, the CI release, a real test.
 5. Leave macOS until there is a concrete use.

@@ -22,6 +22,17 @@ MPRIS over D-Bus is the blocker, not the desktop environment. [docs/other-platfo
 holds the port analysis. Windows (SMTC) looks feasible with fewer features. macOS waits: no public API controls the
 current player, and the private MediaRemote framework is reported locked down since macOS 15.4 (not verified).
 
+### Windows through a helper executable (in progress)
+
+Node cannot reach GSMTC, which is WinRT. A small Rust program, `jukebox-smtc.exe`, does it the way `busctl` does on
+Linux: one process per call, JSON out, plus a `watch` mode for the band (`smtc/PROTOCOL.md`). PowerShell was ruled
+out at about a second per call, a native Node addon for its per-Node-version builds. The exe is not committed: users
+clone the repository at install, so it would weigh on every install, Linux included. It ships as an asset of the
+GitHub release of the same plugin version, built by CI on `windows-latest` when a push to `main` changes the version.
+Version 1 is transport only (status, play/pause, next, previous, seek, shuffle, repeat, the app's own volume in the
+Windows mixer), the generic mode of Linux; search and playlists need a service. The band picks its backend from the
+`backend` and `helper` fields of `zik player list --json`, so the CLI stays the one place that decides.
+
 ### The deezer-linux fork in its own repository
 
 jukebox needs only the fork's MPRIS patches, so the launcher and desktop entry moved to the fork (`3a4b647`).

@@ -9,7 +9,7 @@ import type { NameAlign, Placement, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
 import { LIST } from './signals'
 import type { Level } from './signals'
-import { readState, sendCommand, watchPlayers, writeSetting } from './backend'
+import { readState, sendCommand, useBackend, watchPlayers, writeSetting } from './backend'
 import type { Command, Setting } from './backend'
 
 // State and actions of the player, shared by the terminal and desktop renderings of the band.
@@ -66,7 +66,7 @@ let last: NowPlaying | null | undefined
 let trayAsked = false
 // The `players` option: 'supported' keeps the band to the players jukebox has a service for.
 let supportedOnly = false
-type Listing = { hidden: boolean; target: string | null; band?: BandSettings; players: { id: string; bus: string; generic: boolean }[] }
+type Listing = { hidden: boolean; target: string | null; band?: BandSettings; backend?: string; helper?: string | null; players: { id: string; bus: string; generic: boolean }[] }
 
 // The players to show, the one picked with `zik player use` and whether the band is hidden, from the CLI so that
 // the browsers and the config's ignore/allow rules stay in one place (lib/generic.js).
@@ -106,6 +106,7 @@ async function drain($: EngineInterface): Promise<void> {
       try {
         // A failed list is not kept: the next signal asks again.
         if (relist) listing = (await listPlayers($).catch(() => null)) ?? undefined
+        if (relist && listing) useBackend(listing.backend, listing.helper)
         // A deezer-tui started outside zik has no tray yet; a second tray exits by itself.
         if (!trayAsked && listing?.players.some(p => p.id === 'deezer-tui')) {
           trayAsked = true
@@ -153,6 +154,8 @@ export function watch($: EngineInterface): boolean {
   refresh($)
   void (async () => {
     try {
+      // The first players list names the backend to watch with.
+      await queue
       await watchPlayers($, level => schedule($, level))
     } catch {
       // The watcher is missing or refused: the band stays as last read.

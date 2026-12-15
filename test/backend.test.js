@@ -22,3 +22,9 @@ test('an OS without a backend fails each call with a clear message', async () =>
     await assert.rejects(b.list(), /darwin is not supported/);
     await assert.rejects(b.control('x', 'play'), /darwin is not supported/);
 });
+
+test('windows drives the media sessions through the helper', () => {
+    const b = forPlatform('win32');
+    assert.equal(b.name, 'gsmtc');
+    assert.equal(b.address('Spotify.exe'), 'Spotify.exe');
+});

@@ -70,3 +70,42 @@ test('an OS without a transport runs no busctl and keeps the band empty', async 
   expect(argv.includes('busctl')).toBe(false)
   expect(argv.includes('spawn')).toBe(false)
 })
+
+test('on Windows the band reads and watches through the helper the players list names', async ($, on) => {
+  on('session.info', () => ({ value: { platform: 'windows' } }) as any)
+  const store = new Map<string, { value: unknown; version: number }>()
+  on('state.get', (_, e: any) => ({ value: store.get(e.key) ?? { value: null, version: 1 } }))
+  on('state.set', (_, e: any) => {
+    const version = (store.get(e.key)?.version ?? 1) + 1
+    store.set(e.key, { value: e.value, version })
+    return { value: { isSet: true, version } } as any
+  })
+  const HELPER = 'C:\\jukebox\\jukebox-smtc.exe'
+  const runs: string[] = []
+  let title = 'First'
+  on('process.run', async (_, e) => {
+    if (e.argv.join(' ').includes('player list')) {
+      const listing = { hidden: false, target: null, backend: 'gsmtc', helper: HELPER, players: [{ id: 'Spotify.exe', bus: 'Spotify.exe', generic: true }] }
+      return { value: { exitCode: 0, stdout: JSON.stringify(listing), stderr: '' } } as any
+    }
+    runs.push(e.argv.join(' '))
+    const s = { state: 'playing', title, artist: 'Band', shuffle: true, repeat: 'track' }
+    return { value: { exitCode: 0, stdout: JSON.stringify(s), stderr: '' } } as any
+  })
+  const watched: string[] = []
+  on('process.spawn', async function* (_, e: any) {
+    watched.push(e.argv.join(' '))
+    await sleep(100)
+    title = 'Second'
+    yield { stream: 'stdout' as const, text: '{"event":"state","id":"Spotify.exe"}\r\n' }
+    await sleep(200)
+    return { value: { exitCode: 0 } } as any
+  })
+  const ui = await $.ui.mount(BAND)
+  await sleep(500)
+  await ui.unmount()
+  expect(watched).toEqual([`${HELPER} watch`])
+  expect(runs.every(r => r === `${HELPER} status Spotify.exe`)).toBe(true)
+  const now = [...store.values()].map(v => v.value as any).find(v => v?.title)
+  expect(now).toMatchObject({ title: 'Second', isShuffled: true, loop: 'Track', bus: 'Spotify.exe' })
+})
