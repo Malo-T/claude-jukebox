@@ -25,14 +25,22 @@ test('a status without a track link or title is not saved', () => {
     assert.equal(resume.load().track, '3135556');
 });
 
-test('the queue is kept only when its current entry is the saved track', () => {
+test('the queue is kept only while its current entry is the saved track', () => {
     const queue = { tracks: [{ SNG_ID: '1' }, { SNG_ID: '3135556' }], index: 1 };
     resume.save(status, queue);
     assert.deepEqual(resume.load().queue, queue);
-    resume.save(status, { ...queue, index: 0 });
-    assert.equal(resume.load().queue, undefined);
+    // A save with no fresh queue (a status that did not wait for it) keeps the one saved for the same track.
     resume.save(status);
+    assert.deepEqual(resume.load().queue, queue);
+    // Another track of that queue moves its index; a track outside it drops it.
+    resume.save({ ...status, link: 'https://www.deezer.com/track/1' });
+    assert.equal(resume.load().queue.index, 0);
+    resume.save({ ...status, link: 'https://www.deezer.com/track/42' });
     assert.equal(resume.load().queue, undefined);
+    resume.save(status, queue);
+    // A fresh queue read a moment after the track changed is set on the saved track.
+    resume.save(status, { ...queue, index: 0 });
+    assert.equal(resume.load().queue.index, 1);
 });
 
 test('seekTarget skips the first seconds and the very end', () => {

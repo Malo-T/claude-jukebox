@@ -67,6 +67,8 @@ let lastRefresh = 0
 // The last players list from the CLI and the last read, undefined until the first one.
 let listing: Listing | null | undefined
 let last: NowPlaying | null | undefined
+// `zik tray` asked for once per module: it notes the queue at each track change (one per machine, see lib/tray.js).
+let trayAsked = false
 // The `players` option: 'supported' keeps the band to the players jukebox has a service for.
 let supportedOnly = false
 type Listing = { hidden: boolean; target: string | null; band?: BandSettings; players: { id: string; bus: string; generic: boolean }[] }
@@ -142,6 +144,11 @@ async function drain($: EngineInterface): Promise<void> {
       try {
         // A failed list is not kept: the next signal asks again.
         if (relist) listing = (await listPlayers($).catch(() => null)) ?? undefined
+        // A deezer-tui started outside zik has no tray yet; a second tray exits by itself.
+        if (!trayAsked && listing?.players.some(p => p.id === 'deezer-tui')) {
+          trayAsked = true
+          void $.process.run(['node', `${$.plugin.root}/bin/zik`, 'tray', '--background'], { timeoutMs: 4000 }).catch(() => undefined)
+        }
         const next = await readPlayers($, listing ?? null)
         last = next
         // Same track and state: no write, so no redraw (each one makes the desktop's buttons blink).

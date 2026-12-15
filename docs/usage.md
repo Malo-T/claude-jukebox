@@ -32,8 +32,10 @@ with `zik player use`, else deezer-tui. A player jukebox does not register needs
 `play` (and the play/pause toggle) resumes where you stopped when the player starts with nothing loaded: it replays
 the last track and seeks back to its position. jukebox notes the track every time it reads the status, which
 `zik pause`, `zik player quit`, `/zik status` and the MCP tools all do, in `~/.local/state/jukebox/last.json`
-(`$XDG_STATE_HOME` moves it). A track left from the player's own window or the band buttons is only noted at the next
-status read, and what you played on the Deezer website or another device is not read.
+(`$XDG_STATE_HOME` moves it). With deezer-tui, `zik tray` (started with it, or by the band when it sees deezer-tui)
+also notes it three seconds after each track change or pause, once per machine however many Claude sessions are open.
+With another player, a track left from its own window or the band buttons is only noted at the next status read. What
+you played on the Deezer website or another device is not read.
 
 With deezer-tui, jukebox also notes the queue, so the track resumes inside what you were playing. A playlist plays
 again as that playlist, reloaded from Deezer, with its sort order kept while the playlist is unchanged. A mix or any
