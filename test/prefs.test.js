@@ -8,12 +8,11 @@ process.env.XDG_STATE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-pref
 process.env.XDG_CONFIG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-prefs-cfg-'));
 
 const bus = { names: [], playing: new Set() };
-const mprisPath = require.resolve('../lib/mpris');
-const real = require(mprisPath);
-require.cache[mprisPath].exports = {
+const backendPath = require.resolve('../lib/backend');
+const real = require(backendPath);
+require.cache[backendPath].exports = {
     ...real,
     list: async () => bus.names,
-    running: async names => names.filter(n => bus.names.includes(n)),
     status: async name => ({ playing: bus.playing.has(name), title: 't', state: 'playing' }),
 };
 const player = require('../lib/player');

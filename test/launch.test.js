@@ -20,15 +20,15 @@ childProcess.spawn = (file, args) => {
     if (path.basename(file) === 'node' && !args.includes('tray')) bus.names.push(bus.appears);
     return { unref() { } };
 };
-const mprisPath = require.resolve('../lib/mpris');
-const real = require(mprisPath);
-require.cache[mprisPath].exports = {
+const backendPath = require.resolve('../lib/backend');
+const real = require(backendPath);
+const { PlayerOffline } = require('../lib/errors');
+require.cache[backendPath].exports = {
     ...real,
     list: async () => bus.names,
-    running: async names => names.filter(n => bus.names.includes(n)),
     status: async () => ({ playing: false, title: 'a track', state: 'paused' }),
     control: async (name, action) => {
-        if (!bus.names.includes(name)) throw new real.PlayerOffline(`no MPRIS player named ${name} on the session bus`);
+        if (!bus.names.includes(name)) throw new PlayerOffline(`no MPRIS player named ${name} on the session bus`);
         bus.controls.push([name, action]);
     },
 };

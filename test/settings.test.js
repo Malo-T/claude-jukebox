@@ -38,9 +38,9 @@ test('a hand-edited file keeps only what still fits', () => {
 });
 
 test('players() hands the band its settings, and the players setting wins over the flag', async () => {
-    const mprisPath = require.resolve('../lib/mpris');
-    const real = require(mprisPath);
-    require.cache[mprisPath].exports = { ...real, list: async () => ['vlc', 'deezer_tui'], running: async n => n.filter(x => x === 'deezer_tui') };
+    const backendPath = require.resolve('../lib/backend');
+    const real = require(backendPath);
+    require.cache[backendPath].exports = { ...real, list: async () => ['vlc', 'deezer_tui'] };
     delete require.cache[require.resolve('../lib/player')];
     const player = require('../lib/player');
     settings.set('width', '60');

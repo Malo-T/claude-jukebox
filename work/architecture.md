@@ -15,10 +15,13 @@ In a Claude Code session                          Outside Claude
                 |
           lib/player.js            picks the player, one API for both
            |            |
-     lib/mpris.js       lib/services/<service>/
-     any player           +-- catalog.js   public catalogue API, no login
-           |              +-- desktop.js   deezer-linux fork: MPRIS, OpenUri and Playlists patches
-     session D-Bus        +-- tui.js       deezer-tui: MPRIS, JSON over its unix socket
+     lib/backend/       lib/services/<service>/
+     transport of         +-- catalog.js   public catalogue API, no login
+     any player, per OS   +-- desktop.js   deezer-linux fork: MPRIS, OpenUri and Playlists patches
+           |              +-- tui.js       deezer-tui: MPRIS, JSON over its unix socket
+     lib/mpris.js (Linux)
+           |
+     session D-Bus
 ```
 
 Three front ends share `lib/player.js`: the `zik` CLI, the MCP server and, through the CLI, the `/zik` command. The
@@ -50,8 +53,12 @@ The two Deezer players need different paths for what MPRIS lacks:
 `/zik pause` in a session: `hooks/zik.ts` gets the line, `hooks/route.ts` decides it is a CLI command, the hook runs
 `node bin/zik pause` and prints its output without a model turn. `bin/zik` calls `lib/player.js`, which picks the
 player (`JUKEBOX_PLAYER`, else the one set with `zik player use` while it runs, else the one playing, else
-deezer-tui, else the first on the bus) and calls `lib/mpris.js`. Each call there opens its own bus connection
-through `session()`, which turns an unreachable bus into a failed call instead of a crash.
+deezer-tui, else the first on the bus) and calls the transport backend of the OS, `lib/backend/index.js`. Its
+header lists the interface (`list`, `status`, `control`, `seek`, `setVolume`, `setShuffle`, `raise`, `quit`,
+`address`); Linux maps it to `lib/mpris.js`, any other OS gets a backend whose calls fail with a clear message. Each
+MPRIS call opens its own bus connection through `session()`, which turns an unreachable bus into a failed call
+instead of a crash. The services still call `lib/mpris.js` directly for what goes beyond the transport (`OpenUri`,
+`Playlists`), since both Deezer players are Linux only.
 
 `/zik put on some jazz` is not a command, so `hooks/ask.tsx` spawns the `jukebox:music` agent with the sentence. A
 hook on `agent.report` takes the report and prints it as a `system` line; since the hook consumes it, the main

@@ -13,12 +13,11 @@ const writeConfig = cfg => {
 
 // A fake session bus: `names` are the MPRIS players on it, `playing` the ones that play.
 const bus = { names: [], playing: new Set() };
-const mprisPath = require.resolve('../lib/mpris');
-const real = require(mprisPath);
-require.cache[mprisPath].exports = {
+const backendPath = require.resolve('../lib/backend');
+const real = require(backendPath);
+require.cache[backendPath].exports = {
     ...real,
     list: async () => bus.names,
-    running: async names => names.filter(n => bus.names.includes(n)),
     status: async name => ({ playing: bus.playing.has(name), title: 't', state: 'playing' }),
 };
 const player = require('../lib/player');
@@ -77,7 +76,7 @@ test('playlists and play by id need a supported player', async () => {
 });
 
 test('an untagged local file is titled by its file name', () => {
-    const { titleOf } = real;
+    const { titleOf } = require('../lib/mpris');
     assert.equal(titleOf({ 'xesam:title': 'One More Time' }), 'One More Time');
     assert.equal(titleOf({ 'xesam:url': 'file:///home/m/Music/Nuit%20blanche.flac' }), 'Nuit blanche');
     assert.equal(titleOf({ 'xesam:url': 'https://example.com/stream' }), null);
