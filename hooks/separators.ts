@@ -37,6 +37,12 @@ export function styleOf(separator: Separator, placement: Placement): Spec {
   }
 }
 
+// Cells the separator takes from the player's row, as `withSeparator` draws it: a frame side and its gap, or the tint's padding.
+export function insetOf(spec: Spec): number {
+  if ('frame' in spec) return (spec.frame.left ? 2 : 0) + (spec.frame.right ? 2 : 0)
+  return 'tint' in spec ? 2 : 0
+}
+
 // `left` and `right` are the corners (empty for an open side). The name, when given, is written in the line as
 // ` name `, at the left, middle or right, between rule characters.
 export function line(left: string, h: string, right: string, columns: number, name?: string, align: NameAlign = 'center'): string {
