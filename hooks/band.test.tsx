@@ -1,13 +1,26 @@
 import { expect, test } from 'claude-code/testing'
 
-const BAND = { plugin: 'jukebox', component: 'AbovePrompt', props: { bodyColumns: 80, hasSurvey: false } } as const
+const BAND = {
+  plugin: 'jukebox',
+  component: 'AbovePrompt',
+  props: { bodyColumns: 80, hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 6, scroll: { offset: 0, bodyRows: 6 }, view: {} },
+} as const
 const TRACK = { bus: 'org.mpris.MediaPlayer2.test', title: 'Song', artist: 'Band', isPlaying: true, isShuffled: false, loop: 'Track' }
 
-test('every surface draws the five buttons; only the desktop draws them as SVG', async ($, on) => {
+const CONTROLS = ['prev', 'toggle', 'next', 'shuffle', 'repeat']
+// TRACK plays with the loop on one track.
+const GLYPHS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳¹']
+
+// The terminal draws the controls in the `transport` Client, which hears the click that refocuses the window; the others as Buttons.
+test('every surface draws the five controls; only the desktop draws them as SVG', async ($, on) => {
   on('state.get', () => ({ value: { value: TRACK, version: 1 } }))
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    for (const key of ['prev', 'toggle', 'next', 'shuffle', 'repeat']) expect(await ui.find({ type: 'Button', key })).toBeDefined()
+    const inClient = surface === 'terminal'
+    expect(await ui.find({ type: 'Client', key: 'transport' }) !== undefined).toBe(inClient)
+    // A Client's module drawing comes back without its keys: the five cells are checked by their glyphs, in order.
+    if (inClient) expect((await ui.findAll({ type: 'Text', in: 'transport' })).map(t => t.text?.trim())).toEqual(GLYPHS)
+    else for (const key of CONTROLS) expect(await ui.find({ type: 'Button', key })).toBeDefined()
     expect(await ui.find({ type: 'Svg' }) !== undefined).toBe(surface === 'desktop')
     await ui.unmount()
   }
@@ -36,12 +49,12 @@ test('the desktop settings pane has its own options and an SVG preview', async (
     calls.push(args.replace(/^.*bin\/zik /, ''))
     const out = args.includes('config --json') ? { player: 'auto', band: 'shown' }
       : args.includes('player list') ? { players: [{ id: 'deezer-tui' }] } : { title: 'Song', artist: 'Band' }
-    return { value: { exitCode: 0, stdout: JSON.stringify(out), stderr: '' } }
+    return { value: { exitCode: 0, stdout: JSON.stringify(out), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   // The first draw only says it is loading and reads the settings in the background; the test does not redraw on a state
   // write, so it mounts again once the read has landed in the pane's cache.
   const first = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  await new Promise(r => setTimeout(r, 300))
+  await new Promise<void>(r => setTimeout(() => r(), 300))
   await first.unmount()
   const desktop = await $.ui.mount({ ...PANE, surface: 'desktop' })
   for (const key of ['equalizer', 'size', 'accent', 'placement']) expect(await desktop.find({ type: 'Select', key })).toBeDefined()
@@ -50,7 +63,7 @@ test('the desktop settings pane has its own options and an SVG preview', async (
   // A pick is one write: the settings are not read again, which redrew the pane several times.
   calls.length = 0
   await desktop.select({ key: 'accent', value: 'green' })
-  await new Promise(r => setTimeout(r, 200))
+  await new Promise<void>(r => setTimeout(() => r(), 200))
   expect(calls.filter(c => c.startsWith('config'))).toEqual(['config accent green'])
   await desktop.unmount()
   // The terminal keeps its own pane: the visualizer, no desktop options.
