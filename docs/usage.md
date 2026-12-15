@@ -54,8 +54,8 @@ Claude Code draws the band with its own tools on each surface. The terminal, VS 
 Desktop gets SVG buttons and equalizer, which the page animates by itself.
 
 In the terminal, a click on a button works even when it brings the window back into focus, and a click on the title
-opens `/zik config`. From the keyboard, ctrl+x tab selects the band: space plays or pauses, `p` and `n` go to the
-previous and next track, `s` toggles shuffle, `r` cycles repeat, and Enter opens the settings.
+opens or closes the `/zik config` pane. From the keyboard, ctrl+x tab selects the band: space plays or pauses, `p` and `n` go to the
+previous and next track, `s` toggles shuffle, `r` cycles repeat, and Enter opens or closes the settings.
 
 The band appears by itself when any MPRIS player has a track loaded, playing or paused, and goes away when the player
 closes. Browsers are left out, so a pause never lands on a YouTube tab (see

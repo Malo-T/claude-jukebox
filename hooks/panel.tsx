@@ -80,6 +80,12 @@ export async function openConfigPane($: EngineInterface): Promise<string> {
   return 'Settings pane opened: click a value to apply it. Reopen it with /zik config.'
 }
 
+// The band's title: opens the settings pane, or closes it when it is already open.
+export async function toggleConfigPane($: EngineInterface): Promise<void> {
+  if ((await $.ui.panes()).some(pane => pane.id === PANE)) await $.ui.close({ id: PANE })
+  else await openConfigPane($)
+}
+
 export function registerConfigPane(on: On): void {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const ui = $.ui.resolve(e)
