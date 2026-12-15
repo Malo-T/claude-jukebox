@@ -1,0 +1,53 @@
+import { expect, test } from 'claude-code/testing'
+
+const BAND = { plugin: 'jukebox', component: 'AbovePrompt', surface: 'terminal', props: { bodyColumns: 80, hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 4, scroll: { offset: 0, bodyRows: 4 }, view: {} } } as const
+const BUS = 'org.mpris.MediaPlayer2.test'
+const sleep = (ms: number) => new Promise(r => setTimeout(() => r(undefined), ms))
+
+const signal = (props: Record<string, unknown>) => JSON.stringify({
+  type: 'signal', member: 'PropertiesChanged', path: '/org/mpris/MediaPlayer2',
+  payload: { type: 'sa{sv}as', data: ['org.mpris.MediaPlayer2.Player', props, []] },
+}) + '\n'
+
+test('a burst of bus signals costs one players list and folded reads; position ticks cost nothing', async ($, on) => {
+  const store = new Map<string, { value: unknown; version: number }>()
+  on('state.get', (_, e: any) => ({ value: store.get(e.key) ?? { value: null, version: 1 } }))
+  on('state.set', (_, e: any) => {
+    const version = (store.get(e.key)?.version ?? 1) + 1
+    store.set(e.key, { value: e.value, version })
+    return { value: { isSet: true, version } } as any
+  })
+  const calls = { list: 0, read: 0 }
+  on('process.run', async (_, e) => {
+    const args = e.argv.join(' ')
+    await sleep(20)
+    if (args.includes('player list')) {
+      calls.list++
+      return { value: { exitCode: 0, stdout: JSON.stringify({ hidden: false, target: null, players: [{ id: 'test', bus: BUS, generic: true }] }), stderr: '' } } as any
+    }
+    calls.read++
+    const all = { Metadata: { type: 'a{sv}', data: { 'xesam:title': { type: 's', data: 'Song' } } }, PlaybackStatus: { type: 's', data: 'Playing' } }
+    return { value: { exitCode: 0, stdout: JSON.stringify({ type: 'a{sv}', data: [all] }), stderr: '' } } as any
+  })
+  on('process.spawn', async function* () {
+    await sleep(10)
+    // Five track changes, the second cut across two chunks, then a minute of position ticks.
+    const burst = Array.from({ length: 5 }, () => signal({ Metadata: {} })).join('')
+    yield { stream: 'stdout' as const, text: burst.slice(0, 400) }
+    yield { stream: 'stdout' as const, text: burst.slice(400) }
+    await sleep(200)
+    const settled = { ...calls }
+    for (let i = 0; i < 60; i++) yield { stream: 'stdout' as const, text: signal({ Position: { type: 'x', data: i * 1e6 } }) }
+    await sleep(200)
+    expect(calls).toEqual(settled)
+    return { value: { exitCode: 0 } } as any
+  })
+
+  // An empty band starts the watcher and the first read.
+  const ui = await $.ui.mount(BAND)
+  await sleep(600)
+  await ui.unmount()
+  expect(calls.list).toBe(1)
+  expect(calls.read).toBeLessThanOrEqual(3)
+  expect([...store.values()].some(v => (v.value as any)?.title === 'Song')).toBe(true)
+})

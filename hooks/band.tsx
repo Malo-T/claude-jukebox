@@ -37,8 +37,7 @@ export function registerBand(on: On, options: PluginOptions): void {
   // session.start is not raised again after a hot reload or when busctl dies.
   // It also picks up a `zik player use`, `zik hide` or `zik show` typed in a terminal.
   on('prompt.submit', async ($, e, next) => {
-    watch($)
-    refresh($)
+    if (!watch($)) refresh($)
     return next(e)
   })
 
