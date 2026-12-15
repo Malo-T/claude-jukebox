@@ -5,6 +5,8 @@ import { pad } from './pad'
 import { withSeparator } from './separator'
 import { JUSTIFY, NEXT_LOOP, send, selectedIcon, setProperty } from './player'
 import type { Resolved } from './player'
+import { TRANSPORT_COLUMNS } from './transport'
+import type { TransportProps } from './transport'
 import { NO_ICON } from './visualizer'
 
 // Theme colour of a toggle that is on: dim means off, and the hover alone shows full strength, so it could not tell the two apart.
@@ -24,8 +26,14 @@ export function renderTerminal(
   const columns = Math.min(width, e.props.bodyColumns)
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title
 
-  // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
-  const buttons = (
+  // A Client hears the click that refocuses the window, which Claude Code drops for a Button; VS Code has none and keeps the Buttons.
+  const buttons = Client ? (
+    <Box key="buttons" flexShrink={0}>
+      <Client key="transport" module="./transport.tsx" width={TRANSPORT_COLUMNS}
+        props={{ playing: track.isPlaying, shuffled: track.isShuffled, loop: track.loop } satisfies TransportProps} />
+    </Box>
+  ) : (
+    // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
     <Box key="buttons" flexShrink={0}>
       <Button key="prev" label={pad('⏮︎')} plain onPress={() => send($, track.bus, 'Previous')} />
       <Button key="toggle" label={pad(track.isPlaying ? '⏸︎' : '▶︎')} plain onPress={() => send($, track.bus, 'PlayPause')} />

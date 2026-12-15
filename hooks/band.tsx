@@ -7,6 +7,7 @@ import { renderTerminal } from './band.terminal'
 import { NEXT_LOOP, configure, readNow, refresh, resolve, retryWhenEmpty, selectIcon, send, setProperty, watch } from './player'
 import type { Placement } from './player'
 import { NAMES, SEPARATORS } from './separators'
+import type { TransportMessage } from './transport'
 import type { NameAlign, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
 
@@ -38,6 +39,22 @@ export function registerBand(on: On, options: PluginOptions): void {
   // It also picks up a `zik player use`, `zik hide` or `zik show` typed in a terminal.
   on('prompt.submit', async ($, e, next) => {
     if (!watch($)) refresh($)
+    return next(e)
+  })
+
+  // The terminal band's buttons, drawn by hooks/transport.tsx. Direct calls: the loader refuses `$` passed to a function looked up in a table.
+  on('ui.message', async ($, e, next) => {
+    const press = e.element === 'transport' ? (e.data as TransportMessage | null)?.press : undefined
+    const track = press ? await readNow($) : null
+    if (track) {
+      switch (press) {
+        case 'prev': await send($, track.bus, 'Previous'); break
+        case 'toggle': await send($, track.bus, 'PlayPause'); break
+        case 'next': await send($, track.bus, 'Next'); break
+        case 'shuffle': await setProperty($, 'Shuffle', 'b', t => String(!t.isShuffled)); break
+        case 'repeat': await setProperty($, 'LoopStatus', 's', t => NEXT_LOOP[t.loop]); break
+      }
+    }
     return next(e)
   })
 
