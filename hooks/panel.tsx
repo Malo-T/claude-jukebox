@@ -230,7 +230,9 @@ export function registerConfigPane(on: On): void {
         <Text dimColor>[ ] in use</Text>
         <Text dimColor>* default option: pick it to clear your choice</Text>
         <Text dimColor>changes apply at once</Text>
-        <Text dimColor>tip: a click on the band's title opens or closes this pane, Escape closes it</Text>
+        <Box marginTop={1} alignSelf="flex-start" borderStyle="round" borderDimColor paddingX={1}>
+          <Text dimColor>tip: a click on the band's title opens or closes this pane, Escape closes it</Text>
+        </Box>
       </Box>
     )
   })
