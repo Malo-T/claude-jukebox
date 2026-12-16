@@ -48,6 +48,8 @@ export async function busctlRead($: EngineInterface, bus: string): Promise<Playe
     isPlaying: props.PlaybackStatus === 'Playing',
     isShuffled: props.Shuffle === true,
     loop: loop === 'Playlist' || loop === 'Track' ? loop : 'None',
+    canShuffle: 'Shuffle' in props,
+    canRepeat: 'LoopStatus' in props,
   }
 }
 

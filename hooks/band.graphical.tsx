@@ -57,12 +57,13 @@ export function renderGraphical(ui: GraphicalElements, columns: number, track: N
   const label = style.columns === undefined ? full : fit(full, inner - style.columns - (equalizer ? 3 : 0) - 1)
   const g = glyphsFor(track.isPlaying, track.loop)
 
+  // A mode the player does not expose has no button.
   const specs: ButtonSpec[] = [
     { key: 'prev', name: 'Previous', svg: icon.previous, glyph: g.prev, isOff: false, onPress: () => controls.press('Previous') },
     { key: 'toggle', name: track.isPlaying ? 'Pause' : 'Play', svg: track.isPlaying ? icon.pause : icon.play, glyph: g.toggle, isOff: false, onPress: () => controls.press('PlayPause') },
     { key: 'next', name: 'Next', svg: icon.next, glyph: g.next, isOff: false, onPress: () => controls.press('Next') },
-    { key: 'shuffle', name: 'Shuffle', svg: icon.shuffle(track.isShuffled, accent), glyph: g.shuffle, isOff: !track.isShuffled, onPress: controls.shuffle },
-    { key: 'repeat', name: track.loop === 'Track' ? 'Repeat one' : 'Repeat', svg: icon.repeat(track.loop !== 'None', track.loop === 'Track', accent), glyph: g.repeat, isOff: track.loop === 'None', onPress: controls.repeat },
+    ...(track.canShuffle === false ? [] : [{ key: 'shuffle' as const, name: 'Shuffle', svg: icon.shuffle(track.isShuffled, accent), glyph: g.shuffle, isOff: !track.isShuffled, onPress: controls.shuffle }]),
+    ...(track.canRepeat === false ? [] : [{ key: 'repeat' as const, name: track.loop === 'Track' ? 'Repeat one' : 'Repeat', svg: icon.repeat(track.loop !== 'None', track.loop === 'Track', accent), glyph: g.repeat, isOff: track.loop === 'None', onPress: controls.repeat }]),
   ]
 
   // Every row sets its direction and no wrap: VS Code stacked the parts of a row that did not.

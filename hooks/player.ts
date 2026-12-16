@@ -188,6 +188,8 @@ const READ_BACK_MS = 300
 export async function setProperty($: EngineInterface, setting: (t: NowPlaying) => Setting): Promise<void> {
   const track = await read($, now)
   if (track === null) return
-  await writeSetting($, track.bus, setting(track)).catch(() => undefined)
+  const s = setting(track)
+  if ((s.name === 'Shuffle' && track.canShuffle === false) || (s.name === 'LoopStatus' && track.canRepeat === false)) return
+  await writeSetting($, track.bus, s).catch(() => undefined)
   setTimeout(() => refresh($), READ_BACK_MS)
 }

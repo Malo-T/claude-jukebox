@@ -104,3 +104,18 @@ test('a long title is cut on VS Code, which wraps an overflowing row instead of 
   expect([...(shown!.text ?? '')].length <= 50 - 22 - 3 - 1).toBe(true)
   await ui.unmount()
 })
+
+test('a player without shuffle or repeat draws neither button on any surface', async ($, on) => {
+  on('state.get', () => ({ value: { value: { ...TRACK, canShuffle: false, canRepeat: false }, version: 1 } }))
+  for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...BAND, surface })
+    if (surface === 'terminal') {
+      expect((await ui.findAll({ type: 'Text', in: 'transport' })).map(t => t.text)).toEqual([' ⏮︎ ', ' ⏸︎ ', ' ⏭︎ '])
+      expect((await ui.find({ type: 'Client', key: 'transport' }))?.props?.width).toBe(9)
+    }
+    for (const key of ['prev', 'toggle', 'next'] as const) if (surface !== 'terminal') expect(await ui.find({ type: 'Button', key })).toBeDefined()
+    for (const key of ['shuffle', 'repeat'] as const) expect(await ui.find({ type: 'Button', key })).toBeUndefined()
+    if (surface === 'desktop') expect((await ui.findAll({ type: 'Svg' })).map(e => e.props?.alt)).toEqual(['Previous', 'Pause', 'Next', 'playing'])
+    await ui.unmount()
+  }
+})

@@ -19,6 +19,9 @@ export async function smtcRead($: EngineInterface, helper: string, id: string): 
     isPlaying: s.state === 'playing',
     isShuffled: s.shuffle === true,
     loop: s.repeat === 'track' ? 'Track' : s.repeat === 'playlist' ? 'Playlist' : 'None',
+    // The helper gives null for a mode the app does not expose.
+    canShuffle: s.shuffle != null,
+    canRepeat: s.repeat != null,
   }
 }
 

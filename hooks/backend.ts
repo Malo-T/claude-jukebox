@@ -9,7 +9,7 @@ import { smtcRead, smtcSend, smtcSet, smtcWatch } from './backend.smtc'
 // Each OS brings the same four functions (read, watch, send, set); the engine only lets $ go to a named function,
 // so they are picked by a switch here, not through an object of methods.
 // `address` is the `bus` field of `zik player list --json` (lib/backend address()).
-export type PlayerState = { title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop }
+export type PlayerState = { title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop; canShuffle: boolean; canRepeat: boolean }
 export type Command = 'Previous' | 'PlayPause' | 'Next'
 export type Setting = { name: 'Shuffle'; value: boolean } | { name: 'LoopStatus'; value: Loop }
 export type Kind = 'busctl' | 'smtc' | 'none'

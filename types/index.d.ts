@@ -4,7 +4,8 @@ export type Loop = 'None' | 'Playlist' | 'Track'
 // bus: the MPRIS name of the player shown, which the buttons talk to.
 // band: the settings picked with `/zik config`, which win over the plugin options.
 export type BandSettings = { icon?: string; width?: number; placement?: 'left' | 'center' | 'right'; buttons?: 'left' | 'right'; players?: 'all' | 'supported'; separator?: string; name?: string; equalizer?: 'on' | 'off'; size?: 'small' | 'medium' | 'large'; accent?: string }
-export type NowPlaying = { bus: string; title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop; player?: string; band?: BandSettings }
+// canShuffle, canRepeat: false when the player does not expose the mode (Edge, Chromium); absent counts as true.
+export type NowPlaying = { bus: string; title: string; artist: string; isPlaying: boolean; isShuffled: boolean; loop: Loop; canShuffle?: boolean; canRepeat?: boolean; player?: string; band?: BandSettings }
 
 declare module 'claude-code' {
   interface PluginState {
