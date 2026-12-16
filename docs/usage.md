@@ -5,7 +5,7 @@
 | Prompt     | "passe au morceau suivant", "lance ma playlist UK Garage"                      |
 | `/zik`     | `/zik next`, `/zik vol 40`, `/zik seek 1:30`, `/zik search -t album discovery` |
 | `/zik` + a sentence | `/zik play some jazz`, `/zik lance ma playlist UK Garage`         |
-| Shell      | `zik status`, `zik play-id artist 27 --top`                                    |
+| Shell      | `zik status`, `zik play-id track 3135556 --mix`                                |
 
 `zik help` (or `/zik help`) lists every command.
 

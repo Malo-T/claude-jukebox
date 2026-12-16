@@ -7,6 +7,10 @@ Things that cost time once. When the code works around one, the entry says where
 - The daemon keeps the last detail page loaded. After `GetAlbumDetail` the next snapshot may still hold the
   previous album, and asking again for the album already loaded changes nothing. Only a snapshot received after the
   command counts: `until(..., fresh = true)` in `lib/services/deezer/tui.js` (`c586d38`).
+- The daemon never renews its gw-light `api_token`. Hours after its login, every gateway call fails with
+  `VALID_TOKEN_REQUIRED`, and album and artist pages swallow the error (`get_tracks(...).unwrap_or_default()`):
+  they arrive with no tracks and no error. Cached playlists keep working, which hides it. `play` fails on an empty
+  page and tells to restart the daemon; a failed load (loading flag down, page empty) fails at once.
 - `OpenUri` is a no-op and there is no `Playlists` interface. Playing an item and listing playlists go through
   the socket (`~/.config/deezer-tui/daemon.sock`, one JSON command per line in, one `{"Snapshot": ...}` per line out).
 - No `PropertiesChanged` for `Shuffle` and `LoopStatus`, and writes apply asynchronously. The band reads back

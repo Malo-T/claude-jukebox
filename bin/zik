@@ -13,8 +13,9 @@ const USAGE = `usage: zik <command>
   shuffle [on|off]            toggle or set shuffle
   search [-t track|album|artist|playlist] <query>
   playlists                   your playlists on the current service
-  play-id <track|album|playlist|artist> <id> [--top]
+  play-id <track|album|playlist|artist> <id> [--top|--mix]
                               --top: an artist's top tracks instead of their mix
+                              --mix: a mix seeded from a track instead of its album (deezer-tui)
   hide | show                 hide or show the player band
   config [key [value|default]]  the band settings (icon, width, placement, buttons, players, separator, name, and equalizer, size, accent on the desktop); /zik config opens a menu
   player <command>            the player itself:
@@ -209,7 +210,7 @@ async function main(argv) {
             (await player.myPlaylists()).forEach(p => console.log(`${p.id}\t${p.title}`));
             return;
         case 'play-id':
-            await player.play({ type: rest[0], id: rest[1], radio: !rest.includes('--top') });
+            await player.play({ type: rest[0], id: rest[1], radio: rest[0] === 'track' ? rest.includes('--mix') : !rest.includes('--top') });
             await settle(2500);
             return console.log(statusLine(await player.status()));
         default: {
