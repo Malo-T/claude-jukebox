@@ -79,7 +79,7 @@ function load($: EngineInterface, run: Run): Promise<void> {
 export async function openConfigPane($: EngineInterface): Promise<string> {
   cache = undefined // read the track playing now again
   sample = SAMPLES[Math.floor(Math.random() * SAMPLES.length)]!
-  await $.ui.open({ id: PANE, title: 'jukebox settings' })
+  await $.ui.open({ id: PANE, title: 'jukebox settings', closeOnEscape: true })
   return 'Settings pane opened: click a value to apply it. Reopen it with /zik config.'
 }
 
