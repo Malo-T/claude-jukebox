@@ -99,7 +99,6 @@ export function renderConfigGraphical(ui: GraphicalElements, d: GraphicalPane) {
           ))}
         </Box>
       ))}
-      <Text dimColor>(default) default option: pick it to clear your choice</Text>
       <Text dimColor>changes apply at once</Text>
     </Box>
   )
