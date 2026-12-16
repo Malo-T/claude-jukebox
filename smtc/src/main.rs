@@ -71,10 +71,12 @@ fn run(args: &[String]) -> Res<Value> {
         }
         ["shuffle", id, mode] => {
             let s = session(id)?;
+            // Edge answers true to TryChangeShuffleActiveAsync and changes nothing: refuse what the app does not expose.
+            let current = shuffle(&s)?.ok_or_else(|| Fail("unsupported", format!("{id} does not expose shuffle")))?;
             let on = match *mode {
                 "on" => true,
                 "off" => false,
-                "toggle" => !shuffle(&s)?.ok_or_else(|| Fail("unsupported", format!("{id} does not expose shuffle")))?,
+                "toggle" => !current,
                 _ => return Err(usage("shuffle takes on, off or toggle")),
             };
             done(s.TryChangeShuffleActiveAsync(on)?.join()?, id, "shuffle")?;
