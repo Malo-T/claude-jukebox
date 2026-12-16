@@ -1,5 +1,6 @@
 import type { ClientModule } from 'claude-code'
 
+import { glyphsFor } from './glyphs'
 import { pad } from './pad'
 
 // The terminal band's buttons in a Client: Claude Code drops a Button's click when it refocuses the window, not a Client's pointer events.
@@ -40,13 +41,13 @@ const Transport: ClientModule<TransportProps, State> = ({ playing, shuffled, loo
   }
   const s = surface.state ?? { hover: -1, armed: -1 }
   const { Box, Text } = surface.elements
-  // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
+  const g = glyphsFor(playing, loop)
   const looks: Record<Control, { glyph: string; dim?: boolean; color?: string }> = {
-    prev: { glyph: pad('⏮︎') },
-    toggle: { glyph: pad(playing ? '⏸︎' : '▶︎') },
-    next: { glyph: pad('⏭︎') },
-    shuffle: { glyph: pad('⤮'), dim: !shuffled, color: shuffled ? ACTIVE : undefined },
-    repeat: { glyph: pad(loop === 'Track' ? '⟳¹' : '⟳'), dim: loop === 'None', color: loop === 'None' ? undefined : ACTIVE },
+    prev: { glyph: pad(g.prev) },
+    toggle: { glyph: pad(g.toggle) },
+    next: { glyph: pad(g.next) },
+    shuffle: { glyph: pad(g.shuffle), dim: !shuffled, color: shuffled ? ACTIVE : undefined },
+    repeat: { glyph: pad(g.repeat), dim: loop === 'None', color: loop === 'None' ? undefined : ACTIVE },
   }
   return (
     <Box>

@@ -84,7 +84,8 @@ A request typed to Claude goes through the MCP tools: `status`, `playback`, `see
 4. The result goes into the atom `now` only if it differs from the last one, because each write redraws the band
    and makes the desktop buttons blink.
 5. `hooks/band.tsx` draws `now` with `band.terminal.tsx` (text cells: terminal, VS Code, mobile) or
-   `band.desktop.tsx` (SVG buttons and equalizer on Claude Desktop), chosen by `e.surface`.
+   `band.graphical.tsx` (SVG equalizer on Claude Desktop and VS Code, with SVG buttons on the desktop and glyph buttons on
+   VS Code, picked by a `ButtonStyle`), chosen by `isGraphical(e)`. `glyphs.ts` holds the transport glyphs for every surface.
 6. The animated icon in the terminal is a `Client` module (`hooks/glyph.tsx`) on the surface's own clock, so it
    never redraws the band.
 

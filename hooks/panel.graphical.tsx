@@ -1,5 +1,5 @@
-import { renderDesktop } from './band.desktop'
-import type { SvgElements } from './band.desktop'
+import { renderGraphical } from './band.graphical'
+import type { ButtonStyle, GraphicalElements } from './band.graphical'
 import * as icon from './desktop-icons'
 import { ACCENTS, SIZES } from './desktop-icons'
 import type { Accent } from './desktop-icons'
@@ -11,9 +11,9 @@ const WIDTHS = ['30', '40', '50', '60', '80']
 const PREVIEW_COLUMNS = 80
 
 // What the pane reads: the settings in use and the defaults, the players found, the example title, and what a click does.
-export type DesktopPane = {
-  // VS Code: one-glyph buttons in the preview, as in its band.
-  glyphs?: boolean
+export type GraphicalPane = {
+  // The surface's buttons, for the preview to look like its band.
+  buttons: ButtonStyle
   now: { player: string; band: 'shown' | 'hidden' }
   look: Resolved
   base: Resolved
@@ -24,9 +24,9 @@ export type DesktopPane = {
 
 const noop = () => undefined
 
-// The settings pane drawn for Claude Desktop: the real SVG band as the preview, and a button for each value, with a
+// The settings pane drawn for Claude Desktop and VS Code: the real band as the preview, and a button for each value, with a
 // swatch for a colour and an icon at its size for a size. Same settings and same storage as the terminal's pane.
-export function renderConfigDesktop(ui: SvgElements, d: DesktopPane) {
+export function renderConfigGraphical(ui: GraphicalElements, d: GraphicalPane) {
   const { Box, Select, Svg, Text } = ui
   const { look, base, now } = d
   const widths = [...new Set([...WIDTHS, String(base.width), String(look.width)])].sort((x, y) => Number(x) - Number(y))
@@ -86,7 +86,7 @@ export function renderConfigDesktop(ui: SvgElements, d: DesktopPane) {
     <Box flexDirection="column" paddingX={1} gap={1}>
       <Box flexDirection="column">
         <Text dimColor>Preview</Text>
-        {renderDesktop(ui, PREVIEW_COLUMNS, sample, look, { press: noop, shuffle: noop, repeat: noop }, d.glyphs)}
+        {renderGraphical(ui, PREVIEW_COLUMNS, sample, look, { press: noop, shuffle: noop, repeat: noop }, d.buttons)}
       </Box>
       {groups.map((g) => (
         <Box key={g.title} flexDirection="column" gap={1}>

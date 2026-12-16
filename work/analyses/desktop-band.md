@@ -14,15 +14,19 @@ playlists, queue, context menu.
 
 ## Terminal workarounds and their desktop replacement
 
-| Terminal (`band.terminal.tsx`, `pad.ts`, `glyph.tsx`) | Desktop (`band.desktop.tsx`, `desktop-icons.ts`) |
+| Terminal (`band.terminal.tsx`, `pad.ts`, `glyph.tsx`) | Desktop (`band.graphical.tsx`, `desktop-icons.ts`) |
 |------------------------------------------------------|--------------------------------------------------|
 | Unicode glyphs with U+FE0E, padded with spaces to widen the click target | a `Button` card holding an `Svg`; padding sets the target, hover is native |
 | shuffle and repeat "on" shown with a theme colour, since dim alone looked like hover | the SVG takes the accent colour when on, and is faded when off |
 | braille icon animated by a `Client` on the surface clock | an SVG equalizer animated by SMIL in the page, with no tick from the plugin |
 | width in cells, title cut by `truncate-end` | a flexible `Box`; the title takes what the buttons leave |
 
-The switch is `e.surface`: `desktop` and `vscode` get the SVG band (VS Code since 0.20.0: its table is the desktop's
-without `Client` and `Shader`, neither of which the SVG band uses); terminal and mobile get text cells.
+The switch is `e.surface`: `desktop` and `vscode` get the graphical band (VS Code since 0.20.0: its table is the desktop's
+without `Client` and `Shader`, neither of which the band uses); terminal and mobile get text cells.
+
+VS Code differs in two ways, both carried by its `ButtonStyle` (`GLYPH_BUTTONS`): it draws a `Button`'s label alone,
+never an `Svg` inside it, so its buttons are the terminal's glyphs; and it wraps a row that overflows instead of
+shrinking the title, so the title arrives cut by `fit` to the room the buttons leave (22 columns, measured).
 
 ## Hypotheses checked first
 
@@ -54,7 +58,7 @@ The fallback, had the second failed, was to keep the `Client` glyph on the deskt
 ## Settings pane
 
 `/zik config` opens a pane: text rows in the terminal (`panel.tsx`), native `Select` menus and a live SVG preview on
-the desktop (`panel.desktop.tsx`). Desktop-only settings: `equalizer`, `size` (12, 15, 20 px) and `accent` (a few named
+the desktop (`panel.graphical.tsx`). Desktop-only settings: `equalizer`, `size` (12, 15, 20 px) and `accent` (a few named
 colours, or the text colour). Both panes write the same `ui.json` through `zik config`, so a choice applies to every
 session. The engine has no slider and no colour picker; see [ideas.md](../ideas.md) for the options.
 

@@ -12,7 +12,7 @@ const CONTROLS = ['prev', 'toggle', 'next', 'shuffle', 'repeat']
 const GLYPHS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳¹']
 
 // The terminal draws the controls in the `transport` Client, which hears the click that refocuses the window; the others as Buttons.
-test('every surface draws the five controls; Claude Desktop and VS Code draw them as SVG', async ($, on) => {
+test('every surface draws the five controls; Claude Desktop as SVG, VS Code as glyphs beside an SVG equalizer', async ($, on) => {
   on('state.get', () => ({ value: { value: TRACK, version: 1 } }))
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })

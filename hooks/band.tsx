@@ -1,6 +1,6 @@
 import type { On, PluginOptions } from 'claude-code'
 
-import { renderDesktop } from './band.desktop'
+import { buttonStyleFor, isGraphical, renderGraphical } from './band.graphical'
 import { ACCENTS, DEFAULT_ACCENT, DEFAULT_SIZE, SIZES } from './desktop-icons'
 import type { Accent, Size } from './desktop-icons'
 import { renderTerminal } from './band.terminal'
@@ -86,12 +86,12 @@ export function registerBand(on: On, options: PluginOptions): void {
     if (e.props.hasSurvey) return next(e)
     const layout = resolve(track.band)
     selectIcon(layout.icon)
-    // Claude Desktop and VS Code get the SVG band; the terminal and mobile keep the text one.
-    if (e.surface === 'terminal' || e.surface === 'mobile') return renderTerminal($, e, track, layout)
-    return renderDesktop($.ui.resolve(e), e.props.bodyColumns, track, layout, {
+    // Claude Desktop and VS Code get the graphical band; the terminal and mobile keep the text one.
+    if (!isGraphical(e)) return renderTerminal($, e, track, layout)
+    return renderGraphical($.ui.resolve(e), e.props.bodyColumns, track, layout, {
       press: method => send($, track.bus, method),
       shuffle: () => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })),
       repeat: () => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })),
-    }, e.surface === 'vscode')
+    }, buttonStyleFor(e.surface))
   })
 }

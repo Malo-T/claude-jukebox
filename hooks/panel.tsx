@@ -2,13 +2,14 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import { JUSTIFY, refresh, resolve } from './player'
-import { isGraphical } from './band.desktop'
-import type { SvgElements } from './band.desktop'
-import { renderConfigDesktop } from './panel.desktop'
+import { buttonStyleFor, isGraphical } from './band.graphical'
+import { renderConfigGraphical } from './panel.graphical'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
 import { withSeparator } from './separator'
+import { glyphsFor } from './glyphs'
 import { pad } from './pad'
+import { CONTROLS } from './transport'
 import { ICONS, NO_ICON } from './visualizer'
 
 const PANE = 'config'
@@ -31,7 +32,7 @@ const SAMPLES = [
 ]
 // Picked each time the pane opens, so it does not change at every redraw.
 let sample = SAMPLES[0]!
-const BUTTONS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳'].map(pad).join('')
+const BUTTONS = CONTROLS.map(c => pad(glyphsFor(true, 'None')[c])).join('')
 
 export type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string; equalizer?: string; size?: string; accent?: string }
 export type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
@@ -128,8 +129,8 @@ export function registerConfigPane(on: On): void {
       separator: now.separator as Separator | undefined, name: now.name as NameAlign | undefined,
       equalizer: now.equalizer as 'on' | 'off' | undefined, size: now.size as 'small' | 'medium' | 'large' | undefined, accent: now.accent,
     })
-    // Claude Desktop and VS Code have their own pane: other options, and the SVG band as the preview.
-    if (isGraphical(e.surface)) return renderConfigDesktop($.ui.resolve(e) as SvgElements, { now, look, base, ids, label, apply, glyphs: e.surface === 'vscode' })
+    // Claude Desktop and VS Code have their own pane: other options, and the graphical band as the preview.
+    if (isGraphical(e)) return renderConfigGraphical($.ui.resolve(e), { now, look, base, ids, label, apply, buttons: buttonStyleFor(e.surface) })
     // Only the terminal draws a Client: mobile keeps a still icon.
     const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
     const glyph = (icon: string, key: string, color?: string) => Client

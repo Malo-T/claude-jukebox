@@ -2,6 +2,7 @@ import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import { cellWidth, fit } from './fit'
+import { glyphsFor } from './glyphs'
 import { pad } from './pad'
 import { toggleConfigPane } from './panel'
 import { withSeparator } from './separator'
@@ -27,6 +28,7 @@ export function renderTerminal(
   // Only the terminal draws a Client: mobile keeps the Buttons and a still icon.
   const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
   const columns = Math.min(width, e.props.bodyColumns)
+  const g = glyphsFor(track.isPlaying, track.loop)
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title
   const iconCells = selectedIcon !== NO_ICON && Client ? cellWidth(ICONS[selectedIcon]?.(0, false) ?? '') + 1 : 0
   // The title Button does not shrink: cut its label to what the separator, the transport, the icon and the gaps leave.
@@ -39,17 +41,16 @@ export function renderTerminal(
         props={{ playing: track.isPlaying, shuffled: track.isShuffled, loop: track.loop } satisfies TransportProps} />
     </Box>
   ) : (
-    // U+FE0E asks for the text form, so the media symbols do not turn into colour emoji.
     <Box key="buttons" flexShrink={0}>
-      <Button key="prev" label={pad('⏮︎')} plain onPress={() => send($, track.bus, 'Previous')} />
-      <Button key="toggle" label={pad(track.isPlaying ? '⏸︎' : '▶︎')} plain onPress={() => send($, track.bus, 'PlayPause')} />
-      <Button key="next" label={pad('⏭︎')} plain onPress={() => send($, track.bus, 'Next')} />
+      <Button key="prev" label={pad(g.prev)} plain onPress={() => send($, track.bus, 'Previous')} />
+      <Button key="toggle" label={pad(g.toggle)} plain onPress={() => send($, track.bus, 'PlayPause')} />
+      <Button key="next" label={pad(g.next)} plain onPress={() => send($, track.bus, 'Next')} />
       <Button key="shuffle" label="shuffle" plain dimColor={!track.isShuffled} onPress={() => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled }))}>
-        <Text color={track.isShuffled ? ACTIVE : undefined}>{pad('⤮')}</Text>
+        <Text color={track.isShuffled ? ACTIVE : undefined}>{pad(g.shuffle)}</Text>
       </Button>
       <Button key="repeat" label="repeat" plain dimColor={track.loop === 'None'}
         onPress={() => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] }))}>
-        <Text color={track.loop === 'None' ? undefined : ACTIVE}>{pad(track.loop === 'Track' ? '⟳¹' : '⟳')}</Text>
+        <Text color={track.loop === 'None' ? undefined : ACTIVE}>{pad(g.repeat)}</Text>
       </Button>
     </Box>
   )
