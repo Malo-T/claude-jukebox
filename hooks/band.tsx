@@ -7,6 +7,8 @@ import { renderTerminal } from './band.terminal'
 import { NEXT_LOOP, configure, readNow, refresh, resolve, retryWhenEmpty, selectIcon, send, setProperty, watch } from './player'
 import type { Placement } from './player'
 import { NAMES, SEPARATORS } from './separators'
+import { toggleConfigPane } from './panel'
+import type { TitleMessage } from './title'
 import type { Control, TransportMessage } from './transport'
 import type { NameAlign, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
@@ -47,6 +49,7 @@ export function registerBand(on: On, options: PluginOptions): void {
 
   // The terminal band's buttons, drawn by hooks/transport.tsx. Direct calls: the loader refuses `$` passed to a function looked up in a table.
   on('ui.message', async ($, e, next) => {
+    if (e.element === 'title' && (e.data as TitleMessage | null)?.press === 'title') await toggleConfigPane($)
     const press = e.element === 'transport' ? (e.data as TransportMessage | null)?.press : undefined
     const track = press ? await readNow($) : null
     if (track) {
@@ -61,7 +64,7 @@ export function registerBand(on: On, options: PluginOptions): void {
     return next(e)
   })
 
-  // ctrl+x tab puts the ring on the title, the band's one Button: these keys reach the transport Client from there.
+  // ctrl+x tab puts the ring on [+], the band's one Button: these keys reach the transport Client from there.
   // Not awaited: a key the hook leaves unanswered for 50 ms goes on to the host.
   on('ui.key', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.ctrl || e.meta || !(e.key in BAND_KEYS)) return next(e)

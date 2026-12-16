@@ -83,10 +83,13 @@ test('a long title is cut on the terminal instead of wrapping and growing the ba
   const title = 'A title long enough to take far more than the fifty columns the band gets by default'
   on('state.get', () => ({ value: { value: { ...TRACK, title }, version: 1 } }))
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  const shown = await ui.find({ type: 'Text', text: /…$/ })
+  const shown = await ui.find({ type: 'Text', text: /…$/, in: 'title' })
   expect(shown).toBeDefined()
   expect([...(shown!.text ?? '')].length < 50).toBe(true)
-  expect(await ui.find({ type: 'Button', key: 'title' })).toBeDefined()
+  // The title is a Client, which hears the click that refocuses the window; [+] keeps a Button for ctrl+x tab.
+  expect(await ui.find({ type: 'Client', key: 'title' })).toBeDefined()
+  expect(await ui.find({ type: 'Button', key: 'title' })).toBeUndefined()
+  expect(await ui.find({ type: 'Button', key: 'more' })).toBeDefined()
   await ui.unmount()
 })
 
