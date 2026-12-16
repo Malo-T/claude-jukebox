@@ -60,16 +60,21 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 // "title — artist", leaving out what a generic player does not tell.
 const nameOf = s => [s.title, s.artist].filter(Boolean).join(' — ');
 
+// The console font of Windows (Consolas) has neither ▶ nor ⏸: two of its own instead.
+const glyph = playing => platform.windows() ? (playing ? '►' : '‖') : (playing ? '▶' : '⏸');
+
 function statusLine(s) {
     if (!s.title) return '';
-    return `${s.playing ? '▶' : '⏸'} ${nameOf(s)}`;
+    return `${glyph(s.playing)} ${nameOf(s)}`;
 }
 
 function statusLong(s) {
     if (!s.title) return 'Nothing loaded.';
+    // Edge has no mixer entry while paused: no volume to show.
+    const volume = s.volume == null ? '' : `  vol ${s.volume}%`;
     return [
-        `${s.playing ? '▶ Playing' : '⏸ Paused'}  ${nameOf(s)}`,
-        `   ${s.album ? `${s.album}  ` : ''}${fmtTime(s.position)} / ${fmtTime(s.duration)}  vol ${s.volume}%${s.shuffle ? '  shuffle' : ''}`,
+        `${glyph(s.playing)} ${s.playing ? 'Playing' : 'Paused'}  ${nameOf(s)}`,
+        `   ${s.album ? `${s.album}  ` : ''}${fmtTime(s.position)} / ${fmtTime(s.duration)}${volume}${s.shuffle ? '  shuffle' : ''}`,
         `   ${s.link || ''}  (${s.player})`,
     ].join('\n');
 }
