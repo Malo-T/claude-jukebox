@@ -12,6 +12,8 @@ const PREVIEW_COLUMNS = 80
 
 // What the pane reads: the settings in use and the defaults, the players found, the example title, and what a click does.
 export type DesktopPane = {
+  // VS Code: one-glyph buttons in the preview, as in its band.
+  glyphs?: boolean
   now: { player: string; band: 'shown' | 'hidden' }
   look: Resolved
   base: Resolved
@@ -84,15 +86,15 @@ export function renderConfigDesktop(ui: SvgElements, d: DesktopPane) {
     <Box flexDirection="column" paddingX={1} gap={1}>
       <Box flexDirection="column">
         <Text dimColor>Preview</Text>
-        {renderDesktop(ui, PREVIEW_COLUMNS, sample, look, { press: noop, shuffle: noop, repeat: noop })}
+        {renderDesktop(ui, PREVIEW_COLUMNS, sample, look, { press: noop, shuffle: noop, repeat: noop }, d.glyphs)}
       </Box>
       {groups.map((g) => (
         <Box key={g.title} flexDirection="column" gap={1}>
           <Text bold>{g.title}</Text>
           {g.rows.map((r) => (
-            <Box key={r.key} alignItems="center">
+            <Box key={r.key} flexDirection="row" alignItems="center">
               <Box width={labelWidth} flexShrink={0}><Text dimColor>{r.label}</Text></Box>
-              <Box gap={1} alignItems="center">{choice(r)}{picture(r)}</Box>
+              <Box flexDirection="row" gap={1} alignItems="center">{choice(r)}{picture(r)}</Box>
             </Box>
           ))}
         </Box>

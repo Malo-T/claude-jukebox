@@ -22,6 +22,8 @@ test('every surface draws the five controls; Claude Desktop and VS Code draw the
     if (inClient) expect((await ui.findAll({ type: 'Text', in: 'transport' })).map(t => t.text?.trim())).toEqual(GLYPHS)
     else for (const key of CONTROLS) expect(await ui.find({ type: 'Button', key })).toBeDefined()
     expect(await ui.find({ type: 'Svg' }) !== undefined).toBe(surface === 'desktop' || surface === 'vscode')
+    // VS Code draws a Button's label alone: its buttons are glyphs, and only the equalizer is an Svg.
+    if (surface === 'vscode') expect((await ui.find({ type: 'Button', key: 'repeat' }))?.text).toBe('⟳¹')
     await ui.unmount()
   }
 })

@@ -51,7 +51,8 @@ repeat icon with a 1). Deezer ignores the repeat button on a Flow or a mix.
 `/zik config` opens a pane to change them while you listen (see [the pane](configuration.md#the-zik-config-pane)).
 
 Claude Code draws the band with its own tools on each surface. The terminal and mobile get text cells. Claude
-Desktop and VS Code get SVG buttons and equalizer, which the page animates by itself.
+Desktop gets SVG buttons and equalizer, which the page animates by itself. VS Code gets the same equalizer, with
+glyph buttons, since it draws a button's label and never an image inside it.
 
 In the terminal, a click on a button works even when it brings the window back into focus, and a click on the title
 opens or closes the `/zik config` pane. From the keyboard, ctrl+x tab selects the band: space plays or pauses, `p` and `n` go to the

@@ -129,7 +129,7 @@ export function registerConfigPane(on: On): void {
       equalizer: now.equalizer as 'on' | 'off' | undefined, size: now.size as 'small' | 'medium' | 'large' | undefined, accent: now.accent,
     })
     // Claude Desktop and VS Code have their own pane: other options, and the SVG band as the preview.
-    if (isGraphical(e.surface)) return renderConfigDesktop($.ui.resolve(e) as SvgElements, { now, look, base, ids, label, apply })
+    if (isGraphical(e.surface)) return renderConfigDesktop($.ui.resolve(e) as SvgElements, { now, look, base, ids, label, apply, glyphs: e.surface === 'vscode' })
     // Only the terminal draws a Client: mobile keeps a still icon.
     const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
     const glyph = (icon: string, key: string, color?: string) => Client

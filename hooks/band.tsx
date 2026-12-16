@@ -92,6 +92,6 @@ export function registerBand(on: On, options: PluginOptions): void {
       press: method => send($, track.bus, method),
       shuffle: () => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })),
       repeat: () => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })),
-    })
+    }, e.surface === 'vscode')
   })
 }
