@@ -227,6 +227,7 @@ export function registerConfigPane(on: On): void {
             ))}
           </Box>
         ))}
+        <Text dimColor wrap="truncate-end">{'─'.repeat(Math.max(0, e.props.bodyColumns - 2))}</Text>
         <Text><Text color={ACTIVE}>[ ]</Text><Text dimColor> in use</Text></Text>
         <Text dimColor>* default</Text>
         <Box marginTop={1} alignSelf="flex-start" borderStyle="round" borderDimColor paddingX={1}>
