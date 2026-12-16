@@ -1,4 +1,4 @@
-import type { ElementTable } from 'claude-code'
+import type { ElementTable, RenderSurface } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import * as icon from './desktop-icons'
@@ -6,12 +6,18 @@ import { SIZES } from './desktop-icons'
 import { JUSTIFY } from './player'
 import type { Resolved } from './player'
 
+// The elements the SVG band draws with, which Claude Desktop and VS Code both carry.
+export type SvgElements = Pick<ElementTable<'desktop'>, 'Box' | 'Button' | 'Svg' | 'Text' | 'Select'>
+
+// The surfaces that get the SVG band and pane: both draw Svg, neither needs a Client.
+export const isGraphical = (surface: RenderSurface) => surface === 'desktop' || surface === 'vscode'
+
 // What the buttons do: the band wires them to the player, the settings pane's preview to nothing.
 export type Controls = { press: (method: 'Previous' | 'PlayPause' | 'Next') => unknown; shuffle: () => unknown; repeat: () => unknown }
 
-// The band for Claude Desktop: SVG buttons and equalizer, drawn by the page, with no glyph padding or surface clock.
+// The band for Claude Desktop and VS Code: SVG buttons and equalizer, drawn by the page, with no glyph padding or surface clock.
 // `columns` is the width of the area it sits in; the settings pane draws its preview through here with no-op controls.
-export function renderDesktop(ui: ElementTable<'desktop'>, columns: number, track: NowPlaying, layout: Resolved, controls: Controls) {
+export function renderDesktop(ui: SvgElements, columns: number, track: NowPlaying, layout: Resolved, controls: Controls) {
   const { Box, Button, Svg, Text } = ui
   const { placement, buttonsLeft, width, equalizer, size, accent } = layout
   const edge = SIZES[size]

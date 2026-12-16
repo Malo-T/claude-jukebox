@@ -16,9 +16,9 @@ Open `/config` in Claude Code and pick `jukebox`:
 | `width`     | number of columns                             | `50`      | fixed width, longer titles are cut; capped at the terminal's width |
 | `icon`      | `braille`, `mirror`, `scroll`, `wave`, `none` | `braille` | animated icon before the title, see [Playing icon](usage.md#playing-icon) |
 | `players`   | `all`, `supported`                            | `all`     | `all` shows any MPRIS player with a track loaded; `supported` only the Deezer players |
-| `equalizer` | `on`, `off` | `on` | Claude Desktop only: the animated equalizer before the title |
-| `size` | `small`, `medium`, `large` | `medium` | Claude Desktop only: size of the button icons |
-| `accent` | `blue`, `green`, `orange`, `pink`, `text` | `blue` | Claude Desktop only: colour of the toggles that are on and of the equalizer; `text` follows the text colour |
+| `equalizer` | `on`, `off` | `on` | Claude Desktop and VS Code only: the animated equalizer before the title |
+| `size` | `small`, `medium`, `large` | `medium` | Claude Desktop and VS Code only: size of the button icons |
+| `accent` | `blue`, `green`, `orange`, `pink`, `text` | `blue` | Claude Desktop and VS Code only: colour of the toggles that are on and of the equalizer; `text` follows the text colour |
 
 ## Separators
 
@@ -62,9 +62,9 @@ each visualizer. It uses the track playing now as its title, or one of a few exa
 The value in use is in brackets and coloured. The plugin option's value, the default option, carries a `*`: picking it clears your choice from the
 file, so the option applies again. A pick wins over the plugin option until you clear it.
 
-### On Claude Desktop
+### On Claude Desktop and VS Code
 
-Claude Desktop opens its own pane, with the same storage as the terminal's. The preview is the real SVG band, lit up so
+Claude Desktop and VS Code open their own pane, with the same storage as the terminal's. The preview is the real SVG band, lit up so
 every state shows (playing, shuffle on, repeat one). The visualizer, the separator and its name do not apply to the
 desktop band, so the pane leaves them out and adds three rows:
 

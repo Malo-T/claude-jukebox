@@ -2,6 +2,8 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, On } from 'claude-code'
 
 import { JUSTIFY, refresh, resolve } from './player'
+import { isGraphical } from './band.desktop'
+import type { SvgElements } from './band.desktop'
 import { renderConfigDesktop } from './panel.desktop'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
@@ -126,9 +128,9 @@ export function registerConfigPane(on: On): void {
       separator: now.separator as Separator | undefined, name: now.name as NameAlign | undefined,
       equalizer: now.equalizer as 'on' | 'off' | undefined, size: now.size as 'small' | 'medium' | 'large' | undefined, accent: now.accent,
     })
-    // Claude Desktop has its own pane: other options, and the SVG band as the preview.
-    if (e.surface === 'desktop') return renderConfigDesktop($.ui.resolve(e), { now, look, base, ids, label, apply })
-    // Only the terminal draws a Client: VS Code and mobile keep a still icon.
+    // Claude Desktop and VS Code have their own pane: other options, and the SVG band as the preview.
+    if (isGraphical(e.surface)) return renderConfigDesktop($.ui.resolve(e) as SvgElements, { now, look, base, ids, label, apply })
+    // Only the terminal draws a Client: mobile keeps a still icon.
     const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
     const glyph = (icon: string, key: string, color?: string) => Client
       // The props are JSON: a colour left undefined would not be.

@@ -1,6 +1,5 @@
-import type { ElementTable } from 'claude-code'
-
 import { renderDesktop } from './band.desktop'
+import type { SvgElements } from './band.desktop'
 import * as icon from './desktop-icons'
 import { ACCENTS, SIZES } from './desktop-icons'
 import type { Accent } from './desktop-icons'
@@ -25,7 +24,7 @@ const noop = () => undefined
 
 // The settings pane drawn for Claude Desktop: the real SVG band as the preview, and a button for each value, with a
 // swatch for a colour and an icon at its size for a size. Same settings and same storage as the terminal's pane.
-export function renderConfigDesktop(ui: ElementTable<'desktop'>, d: DesktopPane) {
+export function renderConfigDesktop(ui: SvgElements, d: DesktopPane) {
   const { Box, Select, Svg, Text } = ui
   const { look, base, now } = d
   const widths = [...new Set([...WIDTHS, String(base.width), String(look.width)])].sort((x, y) => Number(x) - Number(y))

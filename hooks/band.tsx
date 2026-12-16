@@ -86,8 +86,8 @@ export function registerBand(on: On, options: PluginOptions): void {
     if (e.props.hasSurvey) return next(e)
     const layout = resolve(track.band)
     selectIcon(layout.icon)
-    // Only Claude Desktop gets the SVG band; the terminal, VS Code and mobile keep the text one.
-    if (e.surface !== 'desktop') return renderTerminal($, e, track, layout)
+    // Claude Desktop and VS Code get the SVG band; the terminal and mobile keep the text one.
+    if (e.surface === 'terminal' || e.surface === 'mobile') return renderTerminal($, e, track, layout)
     return renderDesktop($.ui.resolve(e), e.props.bodyColumns, track, layout, {
       press: method => send($, track.bus, method),
       shuffle: () => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })),

@@ -12,7 +12,7 @@ const CONTROLS = ['prev', 'toggle', 'next', 'shuffle', 'repeat']
 const GLYPHS = ['⏮︎', '⏸︎', '⏭︎', '⤮', '⟳¹']
 
 // The terminal draws the controls in the `transport` Client, which hears the click that refocuses the window; the others as Buttons.
-test('every surface draws the five controls; only the desktop draws them as SVG', async ($, on) => {
+test('every surface draws the five controls; Claude Desktop and VS Code draw them as SVG', async ($, on) => {
   on('state.get', () => ({ value: { value: TRACK, version: 1 } }))
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
@@ -21,7 +21,7 @@ test('every surface draws the five controls; only the desktop draws them as SVG'
     // A Client's module drawing comes back without its keys: the five cells are checked by their glyphs, in order.
     if (inClient) expect((await ui.findAll({ type: 'Text', in: 'transport' })).map(t => t.text?.trim())).toEqual(GLYPHS)
     else for (const key of CONTROLS) expect(await ui.find({ type: 'Button', key })).toBeDefined()
-    expect(await ui.find({ type: 'Svg' }) !== undefined).toBe(surface === 'desktop')
+    expect(await ui.find({ type: 'Svg' }) !== undefined).toBe(surface === 'desktop' || surface === 'vscode')
     await ui.unmount()
   }
 })
@@ -33,7 +33,7 @@ const PANE = {
   props: { title: 'jukebox settings', isFocused: false, bodyColumns: 80, placement: 'dock', scroll: { offset: 0, bodyRows: 30 }, view: {} },
 } as const
 
-test('the desktop settings pane has its own options and an SVG preview', async ($, on) => {
+test('the desktop and VS Code settings pane has its own options and an SVG preview', async ($, on) => {
   // A store with a version per key, as the engine keeps: an update reads the version it writes over.
   const store = new Map<string, { value: unknown; version: number }>()
   on('state.get', (_, e: any) => ({ value: store.get(e.key) ?? { value: 0, version: 1 } }))
@@ -66,6 +66,10 @@ test('the desktop settings pane has its own options and an SVG preview', async (
   await new Promise<void>(r => setTimeout(() => r(), 200))
   expect(calls.filter(c => c.startsWith('config'))).toEqual(['config accent green'])
   await desktop.unmount()
+  const vscode = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  expect(await vscode.find({ type: 'Select', key: 'accent' })).toBeDefined()
+  expect(await vscode.find({ type: 'Svg' })).toBeDefined()
+  await vscode.unmount()
   // The terminal keeps its own pane: the visualizer, no desktop options.
   const terminal = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await terminal.find({ type: 'Button', key: 'icon:braille' })).toBeDefined()

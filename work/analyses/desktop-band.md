@@ -21,7 +21,8 @@ playlists, queue, context menu.
 | braille icon animated by a `Client` on the surface clock | an SVG equalizer animated by SMIL in the page, with no tick from the plugin |
 | width in cells, title cut by `truncate-end` | a flexible `Box`; the title takes what the buttons leave |
 
-The switch is `e.surface`: `desktop` gets the SVG band; terminal, VS Code and mobile get text cells.
+The switch is `e.surface`: `desktop` and `vscode` get the SVG band (VS Code since 0.20.0: its table is the desktop's
+without `Client` and `Shader`, neither of which the SVG band uses); terminal and mobile get text cells.
 
 ## Hypotheses checked first
 

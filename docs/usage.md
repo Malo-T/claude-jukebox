@@ -50,8 +50,8 @@ repeat icon with a 1). Deezer ignores the repeat button on a Flow or a mix.
 [Configuration](configuration.md#plugin-options) covers its placement, buttons, width, separator and player name, and
 `/zik config` opens a pane to change them while you listen (see [the pane](configuration.md#the-zik-config-pane)).
 
-Claude Code draws the band with its own tools on each surface. The terminal, VS Code and mobile get text cells. Claude
-Desktop gets SVG buttons and equalizer, which the page animates by itself.
+Claude Code draws the band with its own tools on each surface. The terminal and mobile get text cells. Claude
+Desktop and VS Code get SVG buttons and equalizer, which the page animates by itself.
 
 In the terminal, a click on a button works even when it brings the window back into focus, and a click on the title
 opens or closes the `/zik config` pane. From the keyboard, ctrl+x tab selects the band: space plays or pauses, `p` and `n` go to the
@@ -85,7 +85,7 @@ The choice and the hidden flag live in `~/.local/state/jukebox/ui.json`. In Clau
 ## Playing icon
 
 While a track plays, a small animated icon precedes the title, drawn with braille dots so it stays narrow. It freezes
-in a low pose on pause, and stands still while the window is out of focus or motion is reduced. The `icon` option of `/config` picks the style. Claude Desktop draws an SVG equalizer instead, set with `equalizer`, `size` and `accent` (see [the desktop pane](configuration.md#on-claude-desktop)). The styles for the terminal:
+in a low pose on pause, and stands still while the window is out of focus or motion is reduced. The `icon` option of `/config` picks the style. Claude Desktop and VS Code draw an SVG equalizer instead, set with `equalizer`, `size` and `accent` (see [their pane](configuration.md#on-claude-desktop-and-vs-code)). The styles for the terminal:
 
 | Value               | Look                                              | Width   |
 |---------------------|---------------------------------------------------|---------|

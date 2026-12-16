@@ -1,4 +1,4 @@
-import type { EngineInterface, RenderInput, RenderSurface } from 'claude-code'
+import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { NowPlaying } from '../types'
 import { cellWidth, fit } from './fit'
@@ -15,16 +15,16 @@ import { ICONS, NO_ICON } from './visualizer'
 // Theme colour of a toggle that is on: dim means off, and the hover alone shows full strength, so it could not tell the two apart.
 const ACTIVE = 'suggestion'
 
-// The band as text cells: the terminal, and the surfaces without the desktop's drawing elements (VS Code, mobile).
+// The band as text cells: the terminal, and mobile, which is not supported but keeps a usable band.
 export function renderTerminal(
   $: EngineInterface,
-  e: RenderInput<'AbovePrompt', Exclude<RenderSurface, 'desktop'>>,
+  e: RenderInput<'AbovePrompt', 'terminal' | 'mobile'>,
   track: NowPlaying,
   { placement, buttonsLeft, width, separator, name }: Resolved,
 ) {
   const ui = $.ui.resolve(e)
   const { Box, Button, Text } = ui
-  // Only the terminal draws a Client: VS Code and mobile keep the Buttons and a still icon.
+  // Only the terminal draws a Client: mobile keeps the Buttons and a still icon.
   const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
   const columns = Math.min(width, e.props.bodyColumns)
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title
@@ -32,7 +32,7 @@ export function renderTerminal(
   // The title Button does not shrink: cut its label to what the separator, the transport, the icon and the gaps leave.
   const room = columns - insetOf(styleOf(separator, placement)) - TRANSPORT_COLUMNS - 1 - iconCells
 
-  // A Client hears the click that refocuses the window, which Claude Code drops for a Button; VS Code has none and keeps the Buttons.
+  // A Client hears the click that refocuses the window, which Claude Code drops for a Button; mobile has none and keeps the Buttons.
   const buttons = Client ? (
     <Box key="buttons" flexShrink={0}>
       <Client key="transport" module="./transport.tsx" width={TRANSPORT_COLUMNS}
