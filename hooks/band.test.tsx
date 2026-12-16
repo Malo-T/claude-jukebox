@@ -67,6 +67,8 @@ test('the desktop and VS Code settings pane has its own options and an SVG previ
   await desktop.select({ key: 'accent', value: 'green' })
   await new Promise<void>(r => setTimeout(() => r(), 200))
   expect(calls.filter(c => c.startsWith('config'))).toEqual(['config accent green'])
+  // Only the terminal band's title opens the pane, so only the terminal pane says so.
+  expect(await desktop.find({ type: 'Text', text: /band's title/ })).toBeUndefined()
   await desktop.unmount()
   const vscode = await $.ui.mount({ ...PANE, surface: 'vscode' })
   expect(await vscode.find({ type: 'Select', key: 'accent' })).toBeDefined()
@@ -76,6 +78,7 @@ test('the desktop and VS Code settings pane has its own options and an SVG previ
   const terminal = await $.ui.mount({ ...PANE, surface: 'terminal' })
   expect(await terminal.find({ type: 'Button', key: 'icon:braille' })).toBeDefined()
   expect(await terminal.find({ type: 'Button', key: 'accent:green' })).toBeUndefined()
+  expect(await terminal.find({ type: 'Text', text: /band's title/ })).toBeDefined()
   await terminal.unmount()
 })
 
