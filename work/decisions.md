@@ -177,6 +177,13 @@ line sets the height, and drawing the title in SVG would mean handling the font 
 
 `89ec22b` removed the status line segment and its `dz://` link handler once the band had native buttons.
 
+### No keyboard controls in the terminal band
+
+Claude Code drops a Button's click when it refocuses the window, so the transport and the title are `Client`s. A
+`Client` outside a full pane is no stop of the focus ring, so ctrl+x tab could only land on a Button kept for that
+purpose, and the space, `p`, `n`, `s` and `r` keys behind it showed nowhere. The band dropped the keys and that Button;
+`/zik` covers the same actions.
+
 ### No band in the `claude agents` screen
 
 Mods have no hook there (checked on Claude Code 2.1.347). The band is a `ui.render` on `AbovePrompt`, which only

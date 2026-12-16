@@ -86,10 +86,9 @@ test('a long title is cut on the terminal instead of wrapping and growing the ba
   const shown = await ui.find({ type: 'Text', text: /…$/, in: 'title' })
   expect(shown).toBeDefined()
   expect([...(shown!.text ?? '')].length < 50).toBe(true)
-  // The title is a Client, which hears the click that refocuses the window; [+] keeps a Button for ctrl+x tab.
+  // The title is a Client, which hears the click that refocuses the window, and the terminal band holds no Button.
   expect(await ui.find({ type: 'Client', key: 'title' })).toBeDefined()
-  expect(await ui.find({ type: 'Button', key: 'title' })).toBeUndefined()
-  expect(await ui.find({ type: 'Button', key: 'more' })).toBeDefined()
+  expect(await ui.find({ type: 'Button' })).toBeUndefined()
   await ui.unmount()
 })
 

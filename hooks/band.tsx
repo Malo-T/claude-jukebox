@@ -9,16 +9,13 @@ import type { Placement } from './player'
 import { NAMES, SEPARATORS } from './separators'
 import { toggleConfigPane } from './panel'
 import type { TitleMessage } from './title'
-import type { Control, TransportMessage } from './transport'
+import type { TransportMessage } from './transport'
 import type { NameAlign, Separator } from './separators'
 import { DEFAULT_ICON, ICONS } from './visualizer'
 
 // The player's state lives in player.ts; the rest of the plugin keeps importing it from here.
 export { JUSTIFY, refresh, refreshUntilShown, resolve, selectedIcon, watch } from './player'
 export type { Placement, Resolved } from './player'
-
-// Keys of the band once it holds the keyboard (ctrl+x tab).
-const BAND_KEYS: Record<string, Control> = { space: 'toggle', p: 'prev', n: 'next', s: 'shuffle', r: 'repeat' }
 
 export function registerBand(on: On, options: PluginOptions): void {
   // The plugin options are the defaults: a pick of `/zik config` (track.band) wins over each of them.
@@ -62,22 +59,6 @@ export function registerBand(on: On, options: PluginOptions): void {
       }
     }
     return next(e)
-  })
-
-  // ctrl+x tab puts the ring on [+], the band's one Button: these keys reach the transport Client from there.
-  // Not awaited: a key the hook leaves unanswered for 50 ms goes on to the host.
-  on('ui.key', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.ctrl || e.meta || !(e.key in BAND_KEYS)) return next(e)
-    const track = await readNow($)
-    if (!track) return next(e)
-    switch (BAND_KEYS[e.key]) {
-      case 'prev': void send($, track.bus, 'Previous'); break
-      case 'toggle': void send($, track.bus, 'PlayPause'); break
-      case 'next': void send($, track.bus, 'Next'); break
-      case 'shuffle': void setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled })); break
-      case 'repeat': void setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] })); break
-    }
-    return {}
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
