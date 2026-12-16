@@ -17,8 +17,8 @@ Open `/config` in Claude Code and pick `jukebox`:
 | `icon`      | `braille`, `mirror`, `scroll`, `wave`, `none` | `braille` | animated icon before the title, see [Playing icon](usage.md#playing-icon) |
 | `players`   | `all`, `supported`                            | `all`     | `all` shows any MPRIS player with a track loaded; `supported` only the Deezer players |
 | `equalizer` | `on`, `off` | `on` | Claude Desktop and VS Code only: the animated equalizer before the title |
-| `size` | `small`, `medium`, `large` | `medium` | Claude Desktop and VS Code only: size of the button icons |
-| `accent` | `blue`, `green`, `orange`, `pink`, `text` | `blue` | Claude Desktop and VS Code only: colour of the toggles that are on and of the equalizer; `text` follows the text colour |
+| `size` | `small`, `medium`, `large` | `medium` | Claude Desktop and VS Code only: size of the icons (on VS Code, the equalizer alone) |
+| `accent` | `blue`, `green`, `orange`, `pink`, `text` | `blue` | Claude Desktop and VS Code only: colour of the equalizer, and on Claude Desktop of the toggles that are on; `text` follows the text colour |
 
 ## Separators
 
@@ -64,7 +64,7 @@ file, so the option applies again. A pick wins over the plugin option until you 
 
 ### On Claude Desktop and VS Code
 
-Claude Desktop and VS Code open their own pane, with the same storage as the terminal's. The preview is the real SVG band, lit up so
+Claude Desktop and VS Code open their own pane, with the same storage as the terminal's. The preview is the band as that surface draws it, lit up so
 every state shows (playing, shuffle on, repeat one). The visualizer, the separator and its name do not apply to the
 desktop band, so the pane leaves them out and adds three rows:
 
