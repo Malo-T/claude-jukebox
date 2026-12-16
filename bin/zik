@@ -2,6 +2,8 @@
 const path = require('path');
 const player = require(path.join(__dirname, '..', 'lib', 'player.js'));
 const config = require(path.join(__dirname, '..', 'lib', 'config.js'));
+const platform = require(path.join(__dirname, '..', 'lib', 'platform.js'));
+const backend = require(path.join(__dirname, '..', 'lib', 'backend'));
 const { spawn } = require('child_process');
 
 const USAGE = `usage: zik <command>
@@ -81,6 +83,19 @@ function searchRow(r) {
     }
 }
 
+// Windows has no registered player to look for: the helper, then the media sessions it sees.
+async function doctorWindows() {
+    let v;
+    try { v = await backend.version(); } catch (e) {
+        console.log(`helper  ${e.message}`);
+        process.exitCode = 1;
+        return;
+    }
+    console.log(`helper  ${backend.helper()}  (version ${v.version}, protocol ${v.protocol})`);
+    const up = await backend.list();
+    console.log(`players ${up.join(', ') || 'none: play something in an app Windows shows in its media flyout'}`);
+}
+
 async function main(argv) {
     let [cmd, ...rest] = argv;
     if (cmd === 'player') {
@@ -88,11 +103,14 @@ async function main(argv) {
         if (!['show', 'use', 'list', 'start', 'quit'].includes(sub)) throw new Error(`player takes show, use, list, start or quit, not ${sub ?? 'nothing'}`);
         cmd = `player ${sub}`;
     }
-    // MPRIS and the session bus exist on Linux only: fail with a clear message, not a D-Bus stack trace.
-    if (process.platform !== 'linux') {
+    // An OS with no backend (macOS): a clear message, not a stack trace; `status --short` stays silent for the status lines.
+    if (backend.name === 'unsupported') {
         if (cmd === 'status' && rest.includes('--short')) return;
-        throw new Error(`${process.platform} is not supported: jukebox needs MPRIS over D-Bus, so Linux only`);
+        throw new Error(require(path.join(__dirname, '..', 'lib', 'backend', 'unsupported.js')).reason(platform.name()));
     }
+    // Both need D-Bus.
+    if (platform.windows() && cmd === 'login') throw platform.notOnWindows('Logging a player in');
+    if (platform.windows() && cmd === 'tray') throw platform.notOnWindows('The tray icon');
     switch (cmd) {
         case 'status': {
             const short = rest.includes('--short');
@@ -116,8 +134,11 @@ async function main(argv) {
         case 'player quit':
             return console.log(`closed ${await player.quit()}`);
         case 'player start': {
-            const p = rest[0] ? player.PLAYERS.find(p => p.id === rest[0]) : player.defaultPlayer();
-            if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}`);
+            // Any app with a launcher in the config, besides the registered players (an app id on Windows).
+            const id = rest[0];
+            const p = id ? player.PLAYERS.find(p => p.id === id) ?? (config.load().launchers?.[id] && { id, bus: id, generic: true }) : player.defaultPlayer();
+            if (!p && !id) throw player.NO_DEFAULT();
+            if (!p) throw new Error(`player must be one of ${player.PLAYERS.map(p => p.id).join(', ')}, or have launchers.${id} in ${config.file()}`);
             return console.log(`started ${player.launch(p, rest.slice(1))}`);
         }
         case 'login':
@@ -137,6 +158,7 @@ async function main(argv) {
         }
         case 'doctor': {
             console.log(`config  ${config.file()}`);
+            if (backend.name === 'gsmtc') return doctorWindows();
             let found = 0;
             let running = [];
             try { running = await player.running(); } catch { }

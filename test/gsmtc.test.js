@@ -60,8 +60,8 @@ test('without a helper, every call says how to get one', async () => {
 
 test('the CLI drives a Windows session end to end: browsers left out, seek with no track id', async () => {
     process.env.JUKEBOX_PLATFORM = 'win32';
-    process.env.XDG_CONFIG_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-smtc-cfg-'));
-    process.env.XDG_STATE_HOME = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-smtc-st-'));
+    process.env.APPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-smtc-cfg-'));
+    process.env.LOCALAPPDATA = fs.mkdtempSync(path.join(os.tmpdir(), 'jukebox-smtc-st-'));
     for (const m of ['../lib/backend', '../lib/player']) delete require.cache[require.resolve(m)];
     const player = require('../lib/player');
     write({ players: { MSEdge: { ...SPOTIFY, state: 'playing' }, 'Spotify.exe': { ...SPOTIFY } } });
