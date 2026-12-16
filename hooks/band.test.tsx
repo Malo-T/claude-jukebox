@@ -1,5 +1,7 @@
 import { expect, test } from 'claude-code/testing'
 
+import { transportColumns } from './transport'
+
 const BAND = {
   plugin: 'jukebox',
   component: 'AbovePrompt',
@@ -118,4 +120,9 @@ test('a player without shuffle or repeat draws neither button on any surface', a
     if (surface === 'desktop') expect((await ui.findAll({ type: 'Svg' })).map(e => e.props?.alt)).toEqual(['Previous', 'Pause', 'Next', 'playing'])
     await ui.unmount()
   }
+})
+
+test('a two-cell windows glyph gets a four-cell button, so the gaps stay even', async () => {
+  expect(transportColumns(false)).toBe(15)
+  expect(transportColumns(true)).toBe(17)
 })

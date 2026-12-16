@@ -83,9 +83,9 @@ test('zik status and doctor run on Windows', () => {
     assert.match(doctor.stdout, /helper .*fake\.js {2}\(version fake, protocol 1\)\nplayers Spotify\.exe/);
 });
 
-test('a paused player shows ‖, which the Windows console font has, and no volume when it has none', () => {
+test('a paused player shows ■, which the Windows console font has, and no volume when it has none', () => {
     const out = zik(windows({ 'Spotify.exe': { ...SONG, state: 'paused', volume: null } }), 'status');
-    assert.equal(out.stdout, '‖ Paused  Song — Band\n   LP  0:12 / 4:05\n     (Spotify.exe)\n', out.stderr);
+    assert.equal(out.stdout, '■ Paused  Song — Band\n   LP  0:12 / 4:05\n     (Spotify.exe)\n', out.stderr);
 });
 
 test('on Windows the Deezer commands, login and tray are refused by name', () => {

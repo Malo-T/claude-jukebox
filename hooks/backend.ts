@@ -29,6 +29,9 @@ export function useBackend(name: string | undefined, path: string | null | undef
   else if (name) kind = 'none'
 }
 
+// The band reaches its players through jukebox-smtc.exe: it runs on Windows.
+export const onWindows = (): boolean => kind === 'smtc'
+
 async function kindOf($: EngineInterface): Promise<Kind> {
   kind ??= await $.session.info().then(i => kindFor(i.platform), () => 'busctl' as const)
   return kind

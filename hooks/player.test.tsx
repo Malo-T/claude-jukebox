@@ -104,6 +104,10 @@ test('on Windows the band reads and watches through the helper the players list 
   const ui = await $.ui.mount(BAND)
   await sleep(500)
   await ui.unmount()
+  // Glyphs the Windows console fonts have, a space each side. Drawn again, now that a track is stored.
+  const again = await $.ui.mount(BAND)
+  expect((await again.findAll({ type: 'Text', in: 'transport' })).map(t => t.text)).toEqual([' ◄◄ ', ' ■ ', ' ►► ', ' ≈ ', ' ∞¹'])
+  await again.unmount()
   expect(watched).toEqual([`${HELPER} watch`])
   expect(runs.every(r => r === `${HELPER} status Spotify.exe`)).toBe(true)
   const now = [...store.values()].map(v => v.value as any).find(v => v?.title)

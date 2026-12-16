@@ -7,7 +7,8 @@ import { renderConfigGraphical } from './panel.graphical'
 import { NAMES, SEPARATORS } from './separators'
 import type { NameAlign, Separator } from './separators'
 import { withSeparator } from './separator'
-import { glyphsFor } from './glyphs'
+import { onWindows } from './backend'
+import { glyphsFor, widthsFor } from './glyphs'
 import { pad } from './pad'
 import { CONTROLS } from './transport'
 import { ICONS, NO_ICON } from './visualizer'
@@ -32,7 +33,7 @@ const SAMPLES = [
 ]
 // Picked each time the pane opens, so it does not change at every redraw.
 let sample = SAMPLES[0]!
-const BUTTONS = CONTROLS.map(c => pad(glyphsFor(true, 'None')[c])).join('')
+const buttonsRow = (windows: boolean) => CONTROLS.map(c => pad(glyphsFor(true, 'None', windows)[c], widthsFor(windows)[c])).join('')
 
 export type Current = { player: string; band: 'shown' | 'hidden'; separator?: string; name?: string; icon?: string; width?: number; placement?: string; buttons?: string; players?: string; equalizer?: string; size?: string; accent?: string }
 export type Row = { label: string; key: string; current: string; def: string; values: string[]; stacked?: boolean }
@@ -144,7 +145,7 @@ export function registerConfigPane(on: On): void {
         <Text wrap="truncate-end">{label}</Text>
       </Box>
     )
-    const buttons = <Box key="buttons" flexShrink={0}><Text>{BUTTONS}</Text></Box>
+    const buttons = <Box key="buttons" flexShrink={0}><Text>{buttonsRow(onWindows())}</Text></Box>
     const previewBand = (
       // Percentages follow the pane's own width, which the viewport's columns overestimate.
       <Box width="100%" justifyContent={JUSTIFY[look.placement]}>

@@ -1,8 +1,9 @@
 import type { EngineInterface, RenderInput } from 'claude-code'
 
 import type { NowPlaying } from '../types'
+import { onWindows } from './backend'
 import { cellWidth, fit } from './fit'
-import { glyphsFor } from './glyphs'
+import { glyphsFor, widthsFor } from './glyphs'
 import { pad } from './pad'
 import { toggleConfigPane } from './panel'
 import { withSeparator } from './separator'
@@ -29,8 +30,10 @@ export function renderTerminal(
   // Only the terminal draws a Client: mobile keeps the Buttons and a still icon.
   const Client = e.surface === 'terminal' && 'Client' in ui ? ui.Client : undefined
   const columns = Math.min(width, e.props.bodyColumns)
-  const g = glyphsFor(track.isPlaying, track.loop)
-  const columnsOfTransport = transportColumns(controlsFor(track.canShuffle !== false, track.canRepeat !== false))
+  const windows = onWindows()
+  const g = glyphsFor(track.isPlaying, track.loop, windows)
+  const w = widthsFor(windows)
+  const columnsOfTransport = transportColumns(windows, controlsFor(track.canShuffle !== false, track.canRepeat !== false))
   const label = track.artist ? `${track.title} — ${track.artist}` : track.title
   const iconCells = selectedIcon !== NO_ICON && Client ? cellWidth(ICONS[selectedIcon]?.(0, false) ?? '') + 1 : 0
   // The title does not shrink: cut it to what the separator, the transport, the icon and the gaps leave.
@@ -40,22 +43,22 @@ export function renderTerminal(
   const buttons = Client ? (
     <Box key="buttons" flexShrink={0}>
       <Client key="transport" module="./transport.tsx" width={columnsOfTransport}
-        props={{ playing: track.isPlaying, shuffled: track.isShuffled, loop: track.loop, canShuffle: track.canShuffle !== false, canRepeat: track.canRepeat !== false } satisfies TransportProps} />
+        props={{ playing: track.isPlaying, shuffled: track.isShuffled, loop: track.loop, canShuffle: track.canShuffle !== false, canRepeat: track.canRepeat !== false, windows } satisfies TransportProps} />
     </Box>
   ) : (
     <Box key="buttons" flexShrink={0}>
-      <Button key="prev" label={pad(g.prev)} plain onPress={() => send($, track.bus, 'Previous')} />
-      <Button key="toggle" label={pad(g.toggle)} plain onPress={() => send($, track.bus, 'PlayPause')} />
-      <Button key="next" label={pad(g.next)} plain onPress={() => send($, track.bus, 'Next')} />
+      <Button key="prev" label={pad(g.prev, w.prev)} plain onPress={() => send($, track.bus, 'Previous')} />
+      <Button key="toggle" label={pad(g.toggle, w.toggle)} plain onPress={() => send($, track.bus, 'PlayPause')} />
+      <Button key="next" label={pad(g.next, w.next)} plain onPress={() => send($, track.bus, 'Next')} />
       {track.canShuffle !== false && (
         <Button key="shuffle" label="shuffle" plain dimColor={!track.isShuffled} onPress={() => setProperty($, t => ({ name: 'Shuffle', value: !t.isShuffled }))}>
-          <Text color={track.isShuffled ? ACTIVE : undefined}>{pad(g.shuffle)}</Text>
+          <Text color={track.isShuffled ? ACTIVE : undefined}>{pad(g.shuffle, w.shuffle)}</Text>
         </Button>
       )}
       {track.canRepeat !== false && (
         <Button key="repeat" label="repeat" plain dimColor={track.loop === 'None'}
           onPress={() => setProperty($, t => ({ name: 'LoopStatus', value: NEXT_LOOP[t.loop] }))}>
-          <Text color={track.loop === 'None' ? undefined : ACTIVE}>{pad(g.repeat)}</Text>
+          <Text color={track.loop === 'None' ? undefined : ACTIVE}>{pad(g.repeat, w.repeat)}</Text>
         </Button>
       )}
     </Box>

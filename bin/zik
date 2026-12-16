@@ -60,8 +60,8 @@ const settle = ms => new Promise(r => setTimeout(r, ms));
 // "title — artist", leaving out what a generic player does not tell.
 const nameOf = s => [s.title, s.artist].filter(Boolean).join(' — ');
 
-// The console font of Windows (Consolas) has neither ▶ nor ⏸: two of its own instead.
-const glyph = playing => platform.windows() ? (playing ? '►' : '‖') : (playing ? '▶' : '⏸');
+// The console fonts of Windows (Consolas, Lucida Console) have neither ▶ nor ⏸: the band's ► and ■ instead.
+const glyph = playing => platform.windows() ? (playing ? '►' : '■') : (playing ? '▶' : '⏸');
 
 function statusLine(s) {
     if (!s.title) return '';

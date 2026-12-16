@@ -6,4 +6,5 @@ test('every terminal button is a glyph between one space each side, a two-cell g
   assert.equal(pad('⏮︎'), ' ⏮︎ ');
   assert.equal(pad('⟳'), ' ⟳ ');
   assert.equal(pad('⟳¹'), ' ⟳¹');
+  assert.equal(pad('◄◄', 4), ' ◄◄ ');
 });
