@@ -179,10 +179,10 @@ line sets the height, and drawing the title in SVG would mean handling the font 
 
 ### No keyboard controls in the terminal band
 
-Claude Code drops a Button's click when it refocuses the window, so the transport and the title are `Client`s. A
-`Client` outside a full pane is no stop of the focus ring, so ctrl+x tab could only land on a Button kept for that
-purpose, and the space, `p`, `n`, `s` and `r` keys behind it showed nowhere. The band dropped the keys and that Button;
-`/zik` covers the same actions.
+Claude Code drops a Button's click when that click refocuses the window, so the transport and the title are `Client`s.
+Outside a full pane the focus ring skips a `Client`, so ctrl+x tab could only land on a Button kept for that purpose,
+and nothing on screen mentioned the space, `p`, `n`, `s` and `r` keys that worked from there. The terminal band dropped
+both the keys and that Button; `/zik` covers the same actions.
 
 ### No band in the `claude agents` screen
 

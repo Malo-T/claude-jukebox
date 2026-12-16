@@ -46,7 +46,7 @@ their blank row, outside the tint.
 `/zik config` opens a pane in Claude Code with one row per setting. Click a value to apply it: the choice is saved at
 once, the band redraws, and the preview at the top shows what the band will look like. The preview moves, and so does
 each visualizer. It uses the track playing now as its title, or one of a few example titles when nothing plays.
-Escape closes the pane, from the pane or from an empty prompt.
+Escape closes it, whether the keyboard is in the pane or at an empty prompt.
 
 | Row        | Values                                        | Effect                                           |
 |------------|-----------------------------------------------|--------------------------------------------------|
