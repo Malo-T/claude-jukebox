@@ -88,6 +88,10 @@ fn run(args: &[String]) -> Res<Value> {
                 "playlist" => Repeat::List,
                 _ => return Err(usage("repeat takes none, track or playlist")),
             };
+            // Edge accepts the call and does nothing: trust only what the app announces.
+            if !s.GetPlaybackInfo()?.Controls()?.IsRepeatEnabled()? {
+                return Err(Fail("unsupported", format!("{id} does not expose repeat")));
+            }
             done(s.TryChangeAutoRepeatModeAsync(r)?.join()?, id, "repeat")?;
             Ok(json!({ "repeat": mode }))
         }

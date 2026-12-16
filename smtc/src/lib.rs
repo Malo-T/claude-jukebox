@@ -1,10 +1,11 @@
 // What builds and tests on any OS; main.rs holds the Windows calls.
 
-// Win32 apps publish their exe name (Spotify.exe); packaged ones Name_publisher!App, and their audio session
+// Win32 apps publish their exe name, with or without .exe (Spotify.exe, MSEdge); packaged ones Name_publisher!App, and their audio session
 // identifier holds the install path WindowsApps\Name_version_arch__publisher.
 pub fn belongs(id: &str, exe: &str, ident: &str) -> bool {
     let id = id.to_lowercase();
-    if !exe.is_empty() && id == exe.to_lowercase() {
+    let exe = exe.to_lowercase();
+    if !exe.is_empty() && (id == exe || format!("{id}.exe") == exe) {
         return true;
     }
     let Some((family, _)) = id.split_once('!') else { return false };
@@ -21,6 +22,7 @@ mod tests {
     fn a_win32_app_matches_its_exe_name() {
         assert!(belongs("Spotify.exe", "spotify.exe", ""));
         assert!(!belongs("Spotify.exe", "chrome.exe", ""));
+        assert!(belongs("MSEdge", "msedge.exe", ""));
     }
 
     #[test]
