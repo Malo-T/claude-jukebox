@@ -99,7 +99,6 @@ export function renderConfigGraphical(ui: GraphicalElements, d: GraphicalPane) {
           ))}
         </Box>
       ))}
-      <Text dimColor>changes apply at once</Text>
     </Box>
   )
 }

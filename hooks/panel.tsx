@@ -229,7 +229,6 @@ export function registerConfigPane(on: On): void {
         ))}
         <Text><Text color={ACTIVE}>[ ]</Text><Text dimColor> in use</Text></Text>
         <Text dimColor>* default</Text>
-        <Text dimColor>changes apply at once</Text>
         <Box marginTop={1} alignSelf="flex-start" borderStyle="round" borderDimColor paddingX={1}>
           <Text dimColor>💡 tip: click the band's title to open or close this pane; Escape closes it too</Text>
         </Box>
