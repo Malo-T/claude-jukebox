@@ -89,3 +89,13 @@ test('a long title is cut on the terminal instead of wrapping and growing the ba
   expect(await ui.find({ type: 'Button', key: 'title' })).toBeDefined()
   await ui.unmount()
 })
+
+test('a long title is cut on VS Code, which wraps an overflowing row instead of shrinking it', async ($, on) => {
+  const title = 'A title long enough to take far more than the fifty columns the band gets by default'
+  on('state.get', () => ({ value: { value: { ...TRACK, title }, version: 1 } }))
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  const shown = await ui.find({ type: 'Text', text: /…$/ })
+  expect(shown).toBeDefined()
+  expect([...(shown!.text ?? '')].length <= 50 - 22 - 3 - 1).toBe(true)
+  await ui.unmount()
+})
