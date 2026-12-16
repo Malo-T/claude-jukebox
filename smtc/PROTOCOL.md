@@ -39,3 +39,13 @@ Exit code 1 and `{"error":{"code":"…","message":"…"}}` on stdout. Codes: `of
 
 `protocol` changes only when a command or field changes meaning. The exe ships as an asset of the GitHub release of
 the plugin version it belongs to; `lib/backend/gsmtc.js` refuses a helper whose `protocol` differs from its own.
+
+## Build
+
+The helper is a Rust crate in this directory (`src/main.rs`, `src/lib.rs`). From Linux, with `mingw-w64` and the
+`x86_64-pc-windows-gnu` target of rustup:
+
+    cargo build --release --target x86_64-pc-windows-gnu   # target/x86_64-pc-windows-gnu/release/jukebox-smtc.exe
+    cargo test --lib                                         # the parts that run on any OS
+
+`version` reports the version of `.claude-plugin/plugin.json`, read at build time (`build.rs`).
