@@ -52,7 +52,7 @@ test('without a helper, every call says how to get one', async () => {
     const saved = process.env.JUKEBOX_SMTC;
     delete process.env.JUKEBOX_SMTC;
     try {
-        await assert.rejects(gsmtc.list(), /jukebox-smtc.exe is not installed/);
+        await assert.rejects(gsmtc.list(), /jukebox-smtc.exe is not installed: set JUKEBOX_SMTC/);
     } finally {
         process.env.JUKEBOX_SMTC = saved;
     }

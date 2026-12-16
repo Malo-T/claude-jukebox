@@ -91,7 +91,7 @@ async function doctorWindows() {
         process.exitCode = 1;
         return;
     }
-    console.log(`helper  ${backend.helper()}  (version ${v.version}, protocol ${v.protocol})`);
+    console.log(`helper  ${await backend.helper()}  (version ${v.version}, protocol ${v.protocol})`);
     const up = await backend.list();
     console.log(`players ${up.join(', ') || 'none: play something in an app Windows shows in its media flyout'}`);
 }
