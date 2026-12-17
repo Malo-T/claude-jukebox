@@ -1,0 +1,84 @@
+# Publishes jukebox-smtc.exe and SHA256SUMS in the release v<version>, where lib/backend/smtc-install.js downloads them.
+# A pushed tag v<version> publishes; a manual run only builds and tests.
+name: release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the tag against plugin.json
+        id: version
+        run: |
+          version=$(node -p "require('./.claude-plugin/plugin.json').version")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match plugin.json version $version"
+            exit 1
+          fi
+
+      - name: Build
+        working-directory: smtc
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+
+      - name: Smoke test
+        run: |
+          exe=smtc/target/x86_64-pc-windows-msvc/release/jukebox-smtc.exe
+          out=$("$exe" version)
+          echo "$out"
+          # No desktop session on the runner, so no media sessions: version is the only command that can run here.
+          got=$(node -p "JSON.parse(process.argv[1]).version" "$out")
+          if [ "$got" != "${{ steps.version.outputs.version }}" ]; then
+            echo "::error::jukebox-smtc.exe reports version $got, plugin.json says ${{ steps.version.outputs.version }}"
+            exit 1
+          fi
+
+      - name: Checksums
+        run: |
+          mkdir dist
+          cp smtc/target/x86_64-pc-windows-msvc/release/jukebox-smtc.exe dist/
+          cd dist && sha256sum jukebox-smtc.exe > SHA256SUMS && cat SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jukebox-smtc
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jukebox-smtc
+          path: dist
+
+      - name: Refuse to overwrite a release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::release $TAG already exists; delete it by hand to publish again"
+            exit 1
+          fi
+
+      - name: Publish
+        run: gh release create "$TAG" dist/jukebox-smtc.exe dist/SHA256SUMS --verify-tag --title "$TAG" --notes "jukebox-smtc.exe for the Windows backend of jukebox $TAG."
