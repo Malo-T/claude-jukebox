@@ -24,8 +24,8 @@ behave differently from the desktop app:
 
 - a track plays inside its album, so the rest of the album follows it;
 - an artist's radio is a mix seeded from their top track, and a track can seed a mix too (`zik play-id track <id> --mix`);
-- hours after its start, deezer-tui loads albums, artists and mixes without any track: its Deezer session has
-  expired and only cached playlists still play. `zik` and the tools say so; restart deezer-tui.
+- hours after its start (between 7 and 23 hours in one measurement), deezer-tui lists no playlist and loads albums,
+  artists and mixes without any track: its Deezer session has expired. `zik` and the tools say so; restart deezer-tui.
 - loading an album, playlist or artist replaces the detail page the TUI shows for that type;
 - the daemon signals no shuffle or repeat change over D-Bus, so the band only picks up a change made in the TUI at the
   next track.

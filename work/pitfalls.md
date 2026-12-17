@@ -9,8 +9,11 @@ Things that cost time once. When the code works around one, the entry says where
   command counts: `until(..., fresh = true)` in `lib/services/deezer/tui.js` (`c586d38`).
 - The daemon never renews its gw-light `api_token`. Hours after its login, every gateway call fails with
   `VALID_TOKEN_REQUIRED`, and album and artist pages swallow the error (`get_tracks(...).unwrap_or_default()`):
-  they arrive with no tracks and no error. Cached playlists keep working, which hides it. `play` fails on an empty
-  page and tells to restart the daemon; a failed load (loading flag down, page empty) fails at once.
+  they arrive with no tracks and no error. The playlist list comes back empty, its error only in `status_msg`
+  (translated prefix, then the raw `VALID_TOKEN_REQUIRED`). Playlist pages it cached keep playing, which hides it.
+  Measured on 2026-12-16: still fine 7 h after start, expired at 23 h (a session token probe failed between 8 and
+  23 h; a fresh `deezer.getUserData` token works at once). `play` fails on an empty page, `myPlaylists` on
+  `VALID_TOKEN_REQUIRED`, both telling to restart the daemon.
 - `OpenUri` is a no-op and there is no `Playlists` interface. Playing an item and listing playlists go through
   the socket (`~/.config/deezer-tui/daemon.sock`, one JSON command per line in, one `{"Snapshot": ...}` per line out).
 - No `PropertiesChanged` for `Shuffle` and `LoopStatus`, and writes apply asynchronously. The band reads back

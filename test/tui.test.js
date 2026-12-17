@@ -14,7 +14,7 @@ let dir, server, daemon;
 function startDaemon(sock, loadedAlbum) {
     const state = {
         album: loadedAlbum, played: [], queue: [], queueIndex: 0, fromQueue: [], playlists: {}, playlist: null, fromPlaylist: [],
-        albumTracks: {}, artists: {}, artist: null, mixes: [], fromArtist: [], failing: false, albumLoading: false, statusMsg: null,
+        albumTracks: {}, artists: {}, artist: null, myPlaylists: [], listFails: false, mixes: [], fromArtist: [], failing: false, albumLoading: false, statusMsg: null,
     };
     // An album holds one track unless a test says otherwise; an expired session yields none.
     const albumPage = id => ({ album_id: id, tracks: (state.albumTracks[id] || [id + '1']).map(t => ({ SNG_ID: t })) });
@@ -22,7 +22,7 @@ function startDaemon(sock, loadedAlbum) {
         const send = () => conn.write(JSON.stringify({
             Snapshot: {
                 screen: 'Main', album_detail: state.album && albumPage(state.album), album_detail_loading: state.albumLoading, status_msg: state.statusMsg,
-                artist_detail: state.artist, queue: state.queue, queue_index: state.queueIndex, playlist_detail: state.playlist,
+                artist_detail: state.artist, playlists: state.myPlaylists, queue: state.queue, queue_index: state.queueIndex, playlist_detail: state.playlist,
             },
         }) + '\n');
         const tick = setInterval(send, 40);
@@ -30,7 +30,12 @@ function startDaemon(sock, loadedAlbum) {
         conn.on('error', () => { });
         readline.createInterface({ input: conn }).on('line', line => {
             const msg = JSON.parse(line);
-            if (msg.GetAlbumDetail) {
+            if (msg === 'RequestPlaylists') {
+                setTimeout(() => {
+                    if (state.listFails) state.statusMsg = 'Erreur des playlists: API error: {"VALID_TOKEN_REQUIRED":"Invalid CSRF token"}';
+                    else state.myPlaylists = [{ PLAYLIST_ID: 11842250801, TITLE: 'Salsa selection', NB_SONG: 210 }];
+                }, 60);
+            } else if (msg.GetAlbumDetail) {
                 const id = msg.GetAlbumDetail.album_id;
                 state.album = null;
                 state.albumLoading = true;
@@ -208,4 +213,17 @@ test('a track with radio starts a mix from it, without loading its album', async
     await settled();
     assert.deepEqual(daemon.mixes, ['644296792']);
     assert.deepEqual(daemon.played, []);
+});
+
+test('playlists are listed once the daemon has them', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    assert.deepEqual(await tui().myPlaylists(), [{ id: '11842250801', title: 'Salsa selection', tracks: 210, owner: undefined }]);
+});
+
+test('an expired session fails the playlist list instead of returning none', async () => {
+    daemon = await startDaemon(process.env.DEEZER_TUI_SOCKET, null);
+    daemon.listFails = true;
+    const start = Date.now();
+    await assert.rejects(tui().myPlaylists(), /could not list your playlists.*VALID_TOKEN_REQUIRED.*restart deezer-tui/);
+    assert.ok(Date.now() - start < 2000, 'no wait for the timeout');
 });
